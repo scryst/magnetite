@@ -32,10 +32,11 @@ enum LyricsSource {
     }()
     private static let missKeptFor: TimeInterval = 3 * 86_400
     /// A lyrics reply is a few KB; anything bigger is a broken or hostile upstream, so it is refused, not held in memory.
-    private static let maxBody = 256 * 1024
+    static let maxBody = 256 * 1024
     /// The cache is rebuildable: a song asked about again after its file is pruned costs one request.
-    private static let cacheMaxAge: TimeInterval = 30 * 86_400
-    private static let cacheMaxFiles = 2_000
+    /// Internal, not private, so `lyricscheck` pins the values.
+    static let cacheMaxAge: TimeInterval = 30 * 86_400
+    static let cacheMaxFiles = 2_000
     /// No cookies either way. NetEase's first reply sets one (NMTID), and every search
     /// sent with it answers unrelated songs, so only the first track of a session found
     /// its words.
@@ -188,12 +189,13 @@ enum LyricsSource {
     private static func store(_ entry: Entry, at file: URL) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(entry) { try? data.write(to: file, options: .atomic) }
-        pruneCache()
+        pruneCache(in: folder)
     }
 
     /// Drops cached answers older than `cacheMaxAge`, then the oldest beyond `cacheMaxFiles`. Runs after each store, so the
-    /// folder cannot grow past the cap by more than the files of one lookup.
-    private static func pruneCache(now: Date = Date()) {
+    /// folder cannot grow past the cap by more than the files of one lookup. The folder is a parameter so the check can
+    /// prune a scratch folder and never the real cache.
+    static func pruneCache(in folder: URL, now: Date = Date()) {
         let fm = FileManager.default
         let keys: Set<URLResourceKey> = [.contentModificationDateKey]
         guard let files = try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys)) else { return }

@@ -24,8 +24,36 @@ enum LyricsCheck {
         aDownLRCLIBFallsBackToNetEase()
         netEaseIsHeldToTheArtistAndLength()
         anotherSongOfTheSameLengthIsNotTheSong()
+        theReplyAndTheCacheHaveTheirCaps()
         if failures > 0 { exit(1) }
         print("lyricscheck: all checks passed")
+    }
+
+    /// The 256 KB reply cap and the cache's 30-day and 2,000-file limits, pinned as values, and the prune run on a
+    /// scratch folder (never the real Application Support cache). The network path that applies the reply cap
+    /// is not exercised here: it needs a URLSession stub, so only the constant is checked for it.
+    static func theReplyAndTheCacheHaveTheirCaps() {
+        require(LyricsSource.maxBody == 256 * 1024, "a lyrics reply is capped at 256 KB, got \(LyricsSource.maxBody)")
+        require(LyricsSource.cacheMaxAge == 30 * 86_400, "cached answers last 30 days, got \(LyricsSource.cacheMaxAge)")
+        require(LyricsSource.cacheMaxFiles == 2_000, "the cache holds 2,000 files, got \(LyricsSource.cacheMaxFiles)")
+
+        let fm = FileManager.default
+        let now = Date()
+        let dir = fm.temporaryDirectory.appending(path: "lyricscheck-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? fm.removeItem(at: dir) }
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        // 5 answers older than 30 days, then 2,010 fresh ones; the newest 2,000 fresh must survive.
+        for i in 0..<2015 {
+            let made = i < 5 ? now.addingTimeInterval(-31 * 86_400) : now.addingTimeInterval(-Double(i) * 60)
+            fm.createFile(atPath: dir.appending(path: "f\(i).json").path(), contents: Data("{}".utf8),
+                          attributes: [.modificationDate: made])
+        }
+        LyricsSource.pruneCache(in: dir, now: now)
+        let left = Set((try? fm.contentsOfDirectory(atPath: dir.path())) ?? [])
+        require(left.count == LyricsSource.cacheMaxFiles, "the prune leaves 2,000 files, got \(left.count)")
+        require(!left.contains("f0.json") && !left.contains("f4.json"), "answers older than 30 days are dropped")
+        require(left.contains("f5.json") && left.contains("f2004.json"), "the newest 2,000 fresh answers are kept")
+        require(!left.contains("f2005.json") && !left.contains("f2014.json"), "the oldest fresh answers beyond the cap go")
     }
 
     static func parsesStampsTagsAndOffsets() {

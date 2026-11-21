@@ -98,6 +98,7 @@ swiftc -O -parse-as-library tools/controllercheck.swift \
   -o .build/checks/controllercheck </dev/null
 swiftc -O -parse-as-library tools/lyricscheck.swift \
   Sources/NotchApp/Media/Lyrics.swift \
+  Sources/NotchApp/Media/LyricsSource.swift \
   -o .build/checks/lyricscheck </dev/null
 swiftc -O -parse-as-library tools/diagnosticscheck.swift \
   Sources/NotchApp/Support/Diagnostics.swift \
