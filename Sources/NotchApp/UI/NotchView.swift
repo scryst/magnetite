@@ -1304,8 +1304,15 @@ private struct ArtistLine: View {
         .fixedSize()
         .animation(.easeOut(duration: 0.12), value: hovered)
         // Otherwise the highlight would stay on a name nobody is pointing at.
-        .onDisappear { hovered = nil }
-        .onChange(of: media.artistLine) { _, _ in hovered = nil }
+        // The pointing hand goes with it: the panel can collapse or the track change under a still pointer.
+        .onDisappear { unhover() }
+        .onChange(of: media.artistLine) { _, _ in unhover() }
+    }
+
+    private func unhover() {
+        guard hovered != nil else { return }
+        hovered = nil
+        NSCursor.arrow.set()
     }
 
     var body: some View {
@@ -1697,10 +1704,14 @@ private struct Grain: View {
             state = state &* 1_664_525 &+ 1_013_904_223
             pixels[i] = UInt8(truncatingIfNeeded: state >> 24)
         }
-        let context = CGContext(data: &pixels, width: side, height: side, bitsPerComponent: 8,
-                                bytesPerRow: side, space: CGColorSpaceCreateDeviceGray(),
-                                bitmapInfo: CGImageAlphaInfo.none.rawValue)
-        guard let image = context?.makeImage() else { return Image(systemName: "circle") }
+        // The context keeps the buffer pointer, so it and `makeImage` both run inside
+        // `withUnsafeMutableBytes`; a pointer made with `&` is valid only during the initializer.
+        let made: CGImage? = pixels.withUnsafeMutableBytes { raw in
+            CGContext(data: raw.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                      bytesPerRow: side, space: CGColorSpaceCreateDeviceGray(),
+                      bitmapInfo: CGImageAlphaInfo.none.rawValue)?.makeImage()
+        }
+        guard let image = made else { return Image(systemName: "circle") }
         return Image(decorative: image, scale: 2)
     }()
 

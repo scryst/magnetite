@@ -39,14 +39,18 @@ enum LyricsCheck {
 
         let fm = FileManager.default
         let now = Date()
-        let dir = fm.temporaryDirectory.appending(path: "lyricscheck-\(UUID().uuidString)", directoryHint: .isDirectory)
+        // TMPDIR first: macOS 27 answers temporaryDirectory with the user's own folder, which the check sandbox refuses.
+        let scratch = ProcessInfo.processInfo.environment["TMPDIR"].map { URL(fileURLWithPath: $0, isDirectory: true) } ?? fm.temporaryDirectory
+        let dir = scratch.appending(path: "lyricscheck-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? fm.removeItem(at: dir) }
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         // 5 answers older than 30 days, then 2,010 fresh ones; the newest 2,000 fresh must survive.
         for i in 0..<2015 {
             let made = i < 5 ? now.addingTimeInterval(-31 * 86_400) : now.addingTimeInterval(-Double(i) * 60)
-            fm.createFile(atPath: dir.appending(path: "f\(i).json").path(), contents: Data("{}".utf8),
-                          attributes: [.modificationDate: made])
+            // Written in place, not with createFile: macOS 27 stages that write in the user's temp folder, which the sandbox refuses.
+            let file = dir.appending(path: "f\(i).json")
+            try? Data("{}".utf8).write(to: file)
+            try? fm.setAttributes([.modificationDate: made], ofItemAtPath: file.path())
         }
         LyricsSource.pruneCache(in: dir, now: now)
         let left = Set((try? fm.contentsOfDirectory(atPath: dir.path())) ?? [])

@@ -135,6 +135,9 @@ final class MediaManager {
     private var askedArtists = false
     private var artistLookupTask: Task<Void, Never>?
     private var musicArtistURLs: [String: URL] = [:]
+    /// How an Apple Music artist is looked up and opened; checks replace both so nothing goes to the network or the Music app.
+    var resolveArtist: (ArtistCredit) async -> URL? = { await $0.resolveMusicURL() }
+    var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
     private var pollingSources: Set<PollingSource> = []
     private var timer: Task<Void, Never>?
     private var burst: Task<Void, Never>?
@@ -605,7 +608,7 @@ final class MediaManager {
         artistLookupTask?.cancel()
         if source == .spotify {
             let destination = spotify.isConnected ? credit : ArtistCredit(name: credit.name)
-            NSWorkspace.shared.open(destination.url(in: source))
+            openURL(destination.url(in: source))
             return
         }
         let generation = artistGeneration
@@ -618,19 +621,22 @@ final class MediaManager {
             var resolved: URL?
             if self.artists.count > 1 {
                 if let cached = self.musicArtistURLs[whole.name] { resolved = cached }
-                else if let band = await whole.resolveMusicURL() {
+                else if let band = await self.resolveArtist(whole) {
                     self.musicArtistURLs[whole.name] = band
                     resolved = band
                 }
             }
+            // Only a lookup of this very name is cached under it: the whole field's band URL belongs
+            // to the whole field, and "Earth" alone is a different artist.
+            var own: URL?
             if resolved == nil {
                 if let cached = self.musicArtistURLs[credit.name] { resolved = cached }
-                else { resolved = await credit.resolveMusicURL() }
+                else { own = await self.resolveArtist(credit); resolved = own }
             }
             guard !Task.isCancelled, generation == self.artistGeneration,
                   self.source == source, self.artists.contains(credit) else { return }
-            if let resolved { self.musicArtistURLs[credit.name] = resolved }
-            NSWorkspace.shared.open(resolved ?? credit.url(in: source))
+            if let own { self.musicArtistURLs[credit.name] = own }
+            self.openURL(resolved ?? credit.url(in: source))
         }
     }
 

@@ -231,6 +231,14 @@ final class AudioTap: @unchecked Sendable {
             AudioDeviceDestroyIOProcID(aggregateID, procID)
         }
         procID = nil
+        // The IOProc cannot run again, so the scratch it left is stale: a restart (a device switch, a
+        // pause) would otherwise run its first FFT over the previous song and publish old bands.
+        writeIndex = 0
+        framesWritten = 0
+        os_unfair_lock_lock(&lock)
+        for i in 0..<Self.bandCount { bands[i] = 0 }
+        lastDeliveryTicks = 0
+        os_unfair_lock_unlock(&lock)
         if aggregateID != kAudioObjectUnknown {
             AudioHardwareDestroyAggregateDevice(aggregateID)
             aggregateID = kAudioObjectUnknown

@@ -33,6 +33,7 @@ enum MediaCheck {
         aPauseKeepsThePlayerOnScreen()
         aShortItemDoesNotFreezeThePanel()
         artistCreditsKeepNamesAndSafeDestinations()
+        aBandsPageIsNotCachedForItsFirstName()
         print("mediacheck: all checks passed")
     }
 
@@ -85,6 +86,37 @@ enum MediaCheck {
         let foreign = match.replacingOccurrences(of: "music.apple.com", with: "example.com")
         require(ArtistCredit.musicURL(from: Data("{\"results\":[\(foreign)]}".utf8), named: "Björk") == nil,
                 "catalog result opened an untrusted host")
+    }
+
+    /// "Earth, Wind & Fire" is split into three names and a click on any opens the band,
+    /// found by looking up the whole field. That page belongs to the whole field: the
+    /// next song by a solo "Earth" must look Earth up, not open the band.
+    static func aBandsPageIsNotCachedForItsFirstName() {
+        let m = MediaManager(bridge: MediaBridge(inert: true))
+        let band = URL(string: "https://music.apple.com/us/artist/earth-wind-fire/1")!
+        let solo = URL(string: "https://music.apple.com/us/artist/earth/2")!
+        var opened: [URL] = []
+        m.openURL = { opened.append($0) }
+        m.resolveArtist = { $0.name == "Earth, Wind & Fire" ? band : ($0.name == "Earth" ? solo : nil) }
+        func play(_ artist: String, _ id: String) {
+            var snap = snapshot(.music, identity: id)
+            snap.artist = artist
+            m.apply(snap)
+        }
+        func click(_ name: String) -> URL? {
+            guard let credit = m.artists.first(where: { $0.name == name }) else { return nil }
+            opened = []
+            m.openArtist(credit)
+            let deadline = Date().addingTimeInterval(2)
+            while opened.isEmpty, Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+            return opened.first
+        }
+        play("Earth, Wind & Fire", "music:1")
+        require(m.artists.map(\.name) == ["Earth", "Wind", "Fire"], "the band was not split into its three names: \(m.artists.map(\.name))")
+        require(click("Earth") == band, "a click on a name of the band did not open the band (\(String(describing: opened.first)))")
+        play("Earth", "music:2")
+        require(click("Earth") == solo,
+                "the solo artist Earth opened \(String(describing: opened.first)), the band's page cached under its first name")
     }
 
     /// Pausing the player on screen must not hand the panel to another player.

@@ -224,6 +224,10 @@ final class SpotifyWeb {
         accessToken = nil
         expiry = .distantPast
         isConnected = false
+        // What was learned about the dropped account is not the next one's: a Free account's "cannot
+        // control playback" would otherwise outlive a reconnect with a Premium one.
+        accountLoaded = false
+        canControlPlayback = false
         // The user asked for this, so a stale complaint from the dropped account
         // should not outlive it in the menu.
         lastError = nil
@@ -550,7 +554,8 @@ final class SpotifyWeb {
         }
         refreshTask = task
         let result = await task.value
-        refreshTask = nil
+        // Not a newer refresh: a disconnect and reconnect while this one unwound has started its own.
+        if refreshTask == task { refreshTask = nil }
         return result
     }
 

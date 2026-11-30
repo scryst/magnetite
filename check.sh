@@ -18,6 +18,9 @@ echo "==> scripts"
 # tracked file or an unpushed commit, and the self-test proves each part still bites.
 ./tools/tracecheck.sh --self-test </dev/null
 ./tools/tracecheck.sh </dev/null
+# Fixes in wiring no suite can drive (the coordinator needs a display; a Spotify disconnect deletes the real token).
+/usr/bin/python3 -I tools/wiringcheck.py --self-test </dev/null
+/usr/bin/python3 -I tools/wiringcheck.py </dev/null
 sh -n install.sh </dev/null
 sh -n tools/pin-installer.sh </dev/null
 for script in build.sh deploy.sh check.sh tools/installcheck.sh tools/tracecheck.sh; do

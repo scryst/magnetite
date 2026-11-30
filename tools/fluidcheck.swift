@@ -1,4 +1,5 @@
 import AppKit
+import CoreAudio
 
 /// Headless checks on the ferrofluid's physics. Each encodes a behaviour that
 /// can only be diagnosed by measuring, so it cannot regress quietly.
@@ -32,6 +33,7 @@ enum FluidCheck {
         theClockStepsWithTheDisplay()
         kicksStillLandAfterADrop()
         theIOProcNeverSharesTheLifecycleQueue()
+        aStoppedTapForgetsItsLastSong()
         print("fluidcheck: all checks passed")
     }
 
@@ -1011,6 +1013,46 @@ enum FluidCheck {
             state = state &* 6364136223846793005 &+ 1442695040888963407
             return range.lowerBound + (range.upperBound - range.lowerBound) * Double(state >> 11) / Double(1 << 53)
         }
+    }
+
+    /// After a stop (a device switch, a rebuild) the first callbacks of the next start
+    /// must not be an FFT over the previous song: the ring, its fill count and the
+    /// published bands start from silence.
+    private static func aStoppedTapForgetsItsLastSong() {
+        let tap = AudioTap()
+        var tone = (0..<512).map { 0.6 * sin(Float($0) * 0.25) }
+        for _ in 0..<12 {
+            tone.withUnsafeMutableBufferPointer { buf in
+                var abl = AudioBufferList(
+                    mNumberBuffers: 1,
+                    mBuffers: AudioBuffer(mNumberChannels: 1,
+                                          mDataByteSize: UInt32(512 * MemoryLayout<Float>.size),
+                                          mData: UnsafeMutableRawPointer(buf.baseAddress!)))
+                withUnsafePointer(to: &abl) { tap.consume($0) }
+            }
+        }
+        var bands = [Float](repeating: 0, count: AudioTap.bandCount)
+        tap.levels(into: &bands)
+        require(bands.contains { $0 > 0.01 }, "a loud tone published no bands, so this check proves nothing")
+        tap.stop()
+        usleep(300_000)   // the teardown runs on the tap's own queue
+        tap.levels(into: &bands)
+        require(bands.allSatisfy { $0 == 0 },
+                "a stopped tap still serves the last song's bands: \(bands)")
+        // One short block of silence: with the old ring still counted as full, this ran an
+        // FFT over the previous song's tail and published it again.
+        var silence = [Float](repeating: 0, count: 64)
+        silence.withUnsafeMutableBufferPointer { buf in
+            var abl = AudioBufferList(
+                mNumberBuffers: 1,
+                mBuffers: AudioBuffer(mNumberChannels: 1,
+                                      mDataByteSize: UInt32(64 * MemoryLayout<Float>.size),
+                                      mData: UnsafeMutableRawPointer(buf.baseAddress!)))
+            withUnsafePointer(to: &abl) { tap.consume($0) }
+        }
+        tap.levels(into: &bands)
+        require(bands.allSatisfy { $0 == 0 },
+                "the first block after a stop analyzed the previous song's tail: \(bands)")
     }
 
     private static func require(_ ok: @autoclosure () -> Bool, _ message: String) {

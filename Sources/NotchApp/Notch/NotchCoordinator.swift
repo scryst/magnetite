@@ -147,6 +147,12 @@ final class NotchCoordinator {
                 // Capture is gated on `anyExpanded` when the closed strip is off, and this is the
                 // only place expansion changes.
                 self.syncMiniPlayerAndCapture()
+                // The same for what an open panel needs: clicks reaching it and the seeker's poll. A
+                // hover that opens it with the pointer held still, and an auto-retract, never move the
+                // mouse, so waiting for the next move left the open panel click-through (or the closed
+                // one catching clicks) until the pointer moved.
+                self.syncInteractivity()
+                self.syncExpandedPolling()
             }
             let hosting = NotchHostingView(rootView: root)
             hosting.frame = NSRect(origin: .zero, size: panelSize)
