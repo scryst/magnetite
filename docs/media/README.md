@@ -2,9 +2,10 @@
 
 The README's loops are animated WebP, because GitHub does not play a video in a
 README on its own. `tools/readme-loops` rebuilds all of them from the site's films
-in `site/media/`: `hero` and `ink` are stretches of `demo.mp4` over a held lyric
-whose last 0.4 s crossfade into their first frames; `hover`, `swipe`, `drag`,
-`lyrics` and `closed` are the site's own loops, cropped and scaled. The black
+in `site/media/`: `ink` is a stretch of `demo.mp4` over a held lyric
+whose last 0.4 s crossfade into its first frames; `hover`, `swipe`, `drag`,
+`lyrics` and `closed` are the site's own loops, cropped and scaled, every one 560 px wide.
+`swipe` opens on Pop's settled frame, with the real cover and a lyric, before the skip. The black
 around the player is made transparent so it sits on either GitHub theme. Each frame is encoded on its own with
 `cwebp` (auto deblocking, sharp YUV) after a light denoise, which keeps the films'
 grain from turning into blocks.
@@ -29,3 +30,7 @@ point, 800 by 512 pixels) and records Spotify's own sound, before the system
 volume, into the same file. `site/media/demo-poster.webp` is its first frame.
 
 The page credits each song by title and artist, linked to the track.
+
+The Download button above the first loop is `download-light.svg` and `download-dark.svg`,
+drawn by `tools/readme-button` (needs fontTools and brotli): the banner's blue and Geist semibold
+set as outlines.

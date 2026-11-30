@@ -11,11 +11,10 @@
 
 <p align="center">Spotify and Apple Music in your MacBook notch, with black ferrofluid that moves to the music.<br>Free and open source.</p>
 
-<p align="center"><a href="https://github.com/scryst/magnetite-releases/releases/latest"><b>Download for Mac</b></a><br>747 KB. Needs macOS 26 on Apple silicon.</p>
-
-<p align="center">
-  <img src="docs/media/hero.webp" width="640" alt="Magnetite open under the MacBook notch playing Art Deco by Lana Del Rey, the lyric line under the controls, black ferrofluid pulling down from the notch in time with the song">
-</p>
+<p align="center"><a href="https://github.com/scryst/magnetite-releases/releases/latest"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/download-dark.svg">
+  <img src="docs/media/download-light.svg" height="44" alt="Download Magnetite for Mac">
+</picture></a><br>747 KB. Needs macOS 26 on Apple silicon.</p>
 
 ## Hover to open
 
@@ -54,7 +53,7 @@ The player's bottom outline is the progress bar. Drag along it to move through t
 Synced lyrics from LRCLIB scroll under the controls, line by line. Turn them off in the **M** menu.
 
 <p align="center">
-  <img src="docs/media/lyrics.webp" width="480" alt="Hush by The Marías, its lyric lines advancing under the controls">
+  <img src="docs/media/lyrics.webp" width="560" alt="Hush by The Marías, its lyric lines advancing under the controls">
 </p>
 
 ## Folded, it stays out of the way
@@ -62,7 +61,7 @@ Synced lyrics from LRCLIB scroll under the controls, line by line. Turn them off
 Closed, the player is a strip either side of the camera: the cover on one side, the time on the other. Turn off **Mini Player When Closed** in the **M** menu for a bare notch.
 
 <p align="center">
-  <img src="docs/media/closed.webp" width="720" alt="The folded strip around the notch, the cover on the left, the elapsed time on the right, ink moving at the camera's edges">
+  <img src="docs/media/closed.webp" width="560" alt="The folded strip around the notch, the cover on the left, the elapsed time on the right, ink moving at the camera's edges">
 </p>
 
 Every loop on this page is a screen recording of the shipping app. The songs are “Pop” by ILLIT, “Sunsetz” by Cigarettes After Sex, “Art Deco” by Lana Del Rey and “Hush” by The Marías.
@@ -86,7 +85,7 @@ It downloads the release it is pinned to, checks it against the fingerprint buil
 
 ## Requirements
 
-- macOS 26 or later on Apple silicon. Intel Macs and earlier macOS versions are not supported.
+- Intel Macs and macOS before 26 are not supported.
 - The Spotify or Apple Music desktop app for the controls. The ink follows any sound your Mac plays.
 - A MacBook with a notch is its home. Other displays get a floating pill.
 
@@ -143,7 +142,7 @@ Rerun the installer or replace the app with the latest release. To uninstall, di
 
 ## Build from source
 
-Requires macOS 26+, Apple silicon and the Command Line Tools (`xcode-select --install`). No Xcode project is needed.
+Needs the Command Line Tools (`xcode-select --install`). No Xcode project is needed.
 
 ```sh
 git clone https://github.com/scryst/magnetite.git

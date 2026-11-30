@@ -4,9 +4,10 @@
 GitHub does not play a video in a README by itself, so each loop is an animated
 WebP. Every frame goes through cwebp on its own (auto deblocking, sharp YUV):
 an inter-frame encoder turned the films' grain into visible blocks. A light
-hqdn3d denoise keeps the files small. The hero and the ink loop crossfade
+hqdn3d denoise keeps the files small. The ink loop crossfades
 their last 0.4 s into their first frames over a lyric that holds, so the loop has
-no cut; the others are the site's own loops. The black around the player becomes
+no cut; the others are the site's own loops. Every loop is 560 px wide, the width the
+README shows it at, so none is stretched or shrunk. The black around the player becomes
 transparent, so it sits on GitHub's light and dark themes alike: a dark pixel
 with an unbroken dark run to the left, right or bottom edge is background, while
 the notch and the ink, which reach only the top edge, stay black.
@@ -32,12 +33,11 @@ DENOISE = 'hqdn3d=3:3:6:6'
 # (the first frame is rotated to the front, so a still or a slow load shows the
 # player open and settled, not the folded strip or a crossfade)
 LOOPS = [
-    ('hero', 'demo.mp4', 26.3, 31.4, 0.4, 640, 20, 58, '', 0),
     ('hover', 'move-hover.mp4', 0, 3.033, 0, 560, 25, 58, '', 40),
-    ('swipe', 'move-swipe.mp4', 0, 2.483, 0, 560, 25, 58, '', 40),
+    ('swipe', 'move-swipe.mp4', 0, 2.483, 0, 560, 25, 58, '', 12),
     ('drag', 'move-drag.mp4', 0, 3.1, 0, 560, 25, 58, '', 0),
-    ('lyrics', 'lyrics.mp4', 0, 11.98, 0, 480, 15, 55, '', 30),
-    ('closed', 'closed.mp4', 0, 7.98, 0, 720, 20, 60, 'crop=1760:216:80:0', 0),
+    ('lyrics', 'lyrics.mp4', 0, 11.98, 0, 560, 15, 55, '', 30),
+    ('closed', 'closed.mp4', 0, 7.98, 0, 560, 20, 60, 'crop=1760:216:80:0', 0),
     ('ink', 'demo.mp4', 43.3, 47.3, 0.4, 560, 20, 58, '', 0),
 ]
 

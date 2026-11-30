@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Draw the README's Download button as two SVGs in docs/media/.
+
+GitHub renders a README link as a line of text, so the one action on the page is
+a picture of a button: a flat 44 px rounded fill in the banner's blue for each
+theme (the banner's inks: GitHub's dark-page and light-page blues), the label in
+Geist semibold, set as outlines so it looks the same wherever the image is shown.
+
+Usage: tools/readme-button   (needs fontTools and brotli: pip install fonttools brotli)
+"""
+import os
+
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.transformPen import TransformPen
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'docs', 'media')
+FONT = os.path.join(ROOT, 'site', 'fonts', 'geist-var-latin.woff2')
+LABEL, SIZE, WEIGHT = 'Download for Mac', 16, 600
+H, PAD, ARROW = 44, 22, 14
+THEMES = {'light': ('#0969DA', '#FFFFFF'), 'dark': ('#1F6FEB', '#FFFFFF')}   # the banner's blue, its type
+
+
+def outline():
+    font = instantiateVariableFont(TTFont(FONT), {'wght': WEIGHT})
+    glyphs, cmap, hmtx = font.getGlyphSet(), font.getBestCmap(), font['hmtx']
+    k = SIZE / font['head'].unitsPerEm
+    x, parts = 0.0, []
+    for ch in LABEL:
+        name = cmap[ord(ch)]
+        pen = SVGPathPen(glyphs, ntos=lambda v: f'{v:.1f}'.rstrip('0').rstrip('.'))
+        glyphs[name].draw(TransformPen(pen, (k, 0, 0, -k, x, 0)))
+        parts.append(pen.getCommands())
+        x += hmtx[name][0] * k
+    return ' '.join(p for p in parts if p), x
+
+
+def button(fill, ink, label, width):
+    top = H / 2 + SIZE * 0.36                       # baseline for a cap-height-centred label
+    ax = PAD + ARROW / 2
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{H}" viewBox="0 0 {width} {H}" role="img">\n'
+            f'  <title>Download Magnetite for Mac</title>\n'
+            f'  <rect width="{width}" height="{H}" rx="10" fill="{fill}"/>\n'
+            f'  <path d="M{ax} {H/2-6}V{H/2+5}M{ax-5} {H/2}L{ax} {H/2+5}L{ax+5} {H/2}" fill="none" stroke="{ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>\n'
+            f'  <path transform="translate({PAD + ARROW + 10} {top:.2f})" fill="{ink}" d="{label}"/>\n'
+            f'</svg>\n')
+
+
+if __name__ == '__main__':
+    label, text_w = outline()
+    width = round(PAD + ARROW + 10 + text_w + PAD)
+    for theme, (fill, ink) in THEMES.items():
+        path = os.path.join(OUT, f'download-{theme}.svg')
+        with open(path, 'w') as f:
+            f.write(button(fill, ink, label, width))
+        print(f'docs/media/download-{theme}.svg: {width} x {H}, {os.path.getsize(path):,} bytes')
