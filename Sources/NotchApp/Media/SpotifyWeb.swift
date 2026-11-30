@@ -309,8 +309,10 @@ final class SpotifyWeb {
     /// Reads the account once, to learn whether the mode controls can work before
     /// any is offered.
     func loadAccount() async {
+        // A reply to the dropped account's request must not describe the next one.
+        let epoch = authEpoch
         guard let (data, status) = await send("GET", "https://api.spotify.com/v1/me"),
-              status == 200,
+              status == 200, epoch == authEpoch,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return }
         accountLoaded = true

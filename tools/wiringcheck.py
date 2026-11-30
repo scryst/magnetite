@@ -14,6 +14,8 @@ RULES = [
      "a Free account's answer must not outlive a reconnect with a Premium one"),
     ("Sources/NotchApp/Media/SpotifyWeb.swift", "func disconnect() {", "canControlPlayback = false",
      "a Free account's answer must not outlive a reconnect with a Premium one"),
+    ("Sources/NotchApp/Media/SpotifyWeb.swift", "func loadAccount() async {", "epoch == authEpoch",
+     "a reply for the dropped account must not describe the one connected after it"),
     ("Sources/NotchApp/Media/SpotifyWeb.swift", "private func token() async -> String? {", "if refreshTask == task { refreshTask = nil }",
      "a refresh that unwinds after a disconnect and reconnect must not clear the newer refresh"),
 ]
