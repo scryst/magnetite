@@ -646,7 +646,7 @@ const CHECKS = {
       if (!llms.includes(`(${url})`)) out.push(`${f} is not in llms.txt`);
       if (meta(text, 'robots') !== 'index, follow') out.push(`${f} is not marked index, follow`);
       const title = text.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
-      if (!/ — Magnetite$/.test(title) || title.length > 70) out.push(`${f} title "${title}" must end "— Magnetite" and stay under 70 characters`);
+      if (!/ \| Magnetite$/.test(title) || title.length > 70) out.push(`${f} title "${title}" must end "| Magnetite" and stay under 70 characters`);
       const desc = meta(text, 'description') ?? '';
       if (desc.length < 60 || desc.length > 165) out.push(`${f} description is ${desc.length} characters, want 60 to 165`);
       if ((text.match(/<h1\b/g) ?? []).length !== 1) out.push(`${f} needs exactly one h1`);
