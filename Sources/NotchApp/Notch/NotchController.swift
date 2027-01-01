@@ -8,7 +8,7 @@ import Observation
 /// or brightness HUD) and the mini player, so neither can overwrite the other.
 ///
 /// Only the notification has the value/intent split: events write the intent and a
-/// generation-guarded transition settles it into the value, so a closing animation
+/// transition settles it into the value, so a closing animation
 /// finishes instead of being stomped by the next event. `isMiniPlayerShown` is
 /// written directly.
 @MainActor
@@ -192,7 +192,8 @@ final class NotchController {
         isExpanded = true
         onExpansionChange?(true)
         // A HUD should not linger behind the expanded panel.
-        notificationClose.now { [weak self] in self?.clearNotification() }
+        notificationClose.cancel()
+        clearNotification()
         // Safety net for non-hover opens: mouse-exit only fires if the pointer moves, so
         // a scripted or menu-driven open with a stationary pointer would stay up.
         if !byHover, !pinned {
