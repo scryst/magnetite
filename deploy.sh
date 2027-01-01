@@ -22,11 +22,19 @@ REMOTE="https://github.com/$REPO.git"
 PROD_URL="https://magnetite.app"
 
 DRY_RUN=0
-case "$#:${1-}" in
-  0:) ;;
-  1:--dry-run) DRY_RUN=1 ;;
+case $# in
+  0) ;;
+  1)
+    if [[ "$1" == "--dry-run" ]]; then
+      DRY_RUN=1
+    else
+      echo "error: unknown argument '$1'" >&2
+      echo "  usage: ./deploy.sh [--dry-run]" >&2
+      exit 2
+    fi
+    ;;
   *)
-    echo "error: unsupported arguments: $*" >&2
+    echo "error: expected at most one argument, got $#" >&2
     echo "  usage: ./deploy.sh [--dry-run]" >&2
     exit 2
     ;;
