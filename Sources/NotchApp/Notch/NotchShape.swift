@@ -18,12 +18,12 @@ struct NotchShape: Shape, Animatable {
         case pill
     }
 
-    var topCornerRadius: CGFloat
-    var bottomCornerRadius: CGFloat
     /// Drawn size. The window never resizes; the shape interpolates inside a fixed-size
     /// panel.
     var width: CGFloat
     var height: CGFloat
+    var topCornerRadius: CGFloat
+    var bottomCornerRadius: CGFloat
 
     var style: Style = .notch
     /// How far the middle of the bottom edge hangs below the corners, in points. Set
@@ -39,19 +39,6 @@ struct NotchShape: Shape, Animatable {
             topCornerRadius = newValue.second.first
             bottomCornerRadius = newValue.second.second
         }
-    }
-
-    init(width: CGFloat,
-         height: CGFloat,
-         topCornerRadius: CGFloat = 6,
-         bottomCornerRadius: CGFloat = 13,
-         style: Style = .notch,
-    ) {
-        self.width = width
-        self.height = height
-        self.topCornerRadius = topCornerRadius
-        self.bottomCornerRadius = bottomCornerRadius
-        self.style = style
     }
 
     /// The pill's effective corner radius. The floor keeps a menu-bar-height capsule
