@@ -546,7 +546,7 @@ final class MediaManager {
                 // there, like a seek made here; drift between polls is far under this.
                 if !changed, duration > 0, skipTrace == nil,
                    abs(snap.position - smoothPosition) > 2.5 {
-                    glide(to: snap.position / duration)
+                    flourish(to: snap.position / duration, with: Motion.glide, for: .milliseconds(520))
                 }
                 position = snap.position
                 positionAnchor = Date()
@@ -951,18 +951,6 @@ final class MediaManager {
 
     // MARK: Transport
 
-    /// Carries the trace to a new place in the same track with a settling spring.
-    private func glide(to target: Double) {
-        flourishTask?.cancel()
-        skipTrace = smoothProgress
-        withAnimation(Motion.glide) { skipTrace = min(max(target, 0), 1) }
-        flourishTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(520))
-            guard let self, !Task.isCancelled else { return }
-            self.skipTrace = nil
-        }
-    }
-
     /// Briefly drives the trace so a skip reads as the bar finishing rather than
     /// the position teleporting. Held only for the length of the run; when it
     /// clears the trace falls back to the new track's position without
@@ -982,13 +970,16 @@ final class MediaManager {
     }
     private var flourishTask: Task<Void, Never>?
 
-    private func flourish(to target: Double) {
+    /// Runs the trace to `target` and lets go after `hold`: a skip runs the bar out,
+    /// a jump in the same track glides there on a settling spring.
+    private func flourish(to target: Double, with animation: Animation = .easeIn(duration: 0.26),
+                          for hold: Duration = .milliseconds(290)) {
         flourishTask?.cancel()
         // Start from where the bar actually is, or the run has nothing to travel.
         skipTrace = smoothProgress
-        withAnimation(.easeIn(duration: 0.26)) { skipTrace = target }
+        withAnimation(animation) { skipTrace = min(max(target, 0), 1) }
         flourishTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(290))
+            try? await Task.sleep(for: hold)
             guard let self, !Task.isCancelled else { return }
             self.skipTrace = nil
         }
