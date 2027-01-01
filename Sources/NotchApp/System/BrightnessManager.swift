@@ -25,7 +25,6 @@ final class BrightnessManager {
 
     private typealias GetBrightness = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
 
-    private var handle: UnsafeMutableRawPointer?
     private var getBrightness: GetBrightness?
     // `deinit` runs outside the actor; this is only touched there and during init.
     private nonisolated(unsafe) var poll: Task<Void, Never>?
@@ -53,7 +52,6 @@ final class BrightnessManager {
 
     private func resolve() {
         guard let h = dlopen(Self.path, RTLD_LAZY) else { return }
-        handle = h
         guard let sym = dlsym(h, "DisplayServicesGetBrightness") else { return }
         getBrightness = unsafeBitCast(sym, to: GetBrightness.self)
     }
@@ -126,7 +124,6 @@ final class BrightnessManager {
     /// signature is undocumented and a wrong one crashes the process. Reading one
     /// float five times a second is cheap and cannot crash.
     private func startPolling() {
-        poll?.cancel()
         poll = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(200))
@@ -141,7 +138,7 @@ final class BrightnessManager {
                 if delta < 0.0005 {
                     if self.manualRamp {
                         self.manualRamp = false
-                        if Settings.shared.enableBrightness { self.onChange?(self.brightness) }
+                        self.onChange?(self.brightness)
                     }
                     self.rampTicks = 0
                     continue
@@ -155,12 +152,8 @@ final class BrightnessManager {
                 // changing (a held volume key has no such gate either).
                 if delta >= Self.manualStep, self.rampTicks <= 3 { self.manualRamp = true }
                 guard self.manualRamp else { continue }
-
-                // The setting silences the HUD but not the tracking. Checking it above
-                // the read would freeze `brightness`, and the first tick after re-enabling
-                // would compare the live level with a stale baseline and look like a key press.
-                // `VolumeManager` tracks unconditionally and applies its setting downstream.
-                guard Settings.shared.enableBrightness else { continue }
+                // The listener applies the setting, so tracking never stops and the first
+                // tick after re-enabling is not compared with a stale baseline.
                 self.onChange?(self.brightness)
             }
         }
