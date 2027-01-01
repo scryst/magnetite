@@ -777,18 +777,6 @@ enum ChromeCheck {
     /// and the scroller are gated by the same predicate, so with Reduce Motion on
     /// an overflowing title must fall back to the static label, never to nothing.
     static func theTitleIsNeverBlank() {
-        // A handful of representative cases, not a sweep: while both gates share
-        // one predicate the result is independent of the inputs. The assertion is
-        // there to fail if the two gates are ever keyed on different things again.
-        for (text, box) in [(200.0, 100.0), (100.0, 200.0), (0.0, 0.0), (101.0, 100.0)] {
-            for reduce in [false, true] {
-                require(ChromeRules.marqueeShowsSomething(textWidth: CGFloat(text),
-                                                          boxWidth: CGFloat(box),
-                                                          reduceMotion: reduce),
-                        "text \(text) in a \(box) box with reduceMotion \(reduce) "
-                        + "renders nothing at all")
-            }
-        }
         // Reduce Motion must take the movement out, not the words.
         require(!ChromeRules.marqueeScrolling(textWidth: 200, boxWidth: 100, reduceMotion: true),
                 "Reduce Motion did not stop the marquee")
@@ -855,19 +843,16 @@ enum ChromeCheck {
                 + "adjustable that both do nothing: \(gate ?? "")")
     }
 
-    /// The title's two gates come from the rule, not from the view. The rule's
-    /// own check cannot see whether `MarqueeText` still asks it, and re-inlining
-    /// either gate would bring back the blank title under Reduce Motion with
-    /// every rule still consistent with itself.
+    /// The title's gate comes from the rule, not from the view. The rule's own
+    /// check cannot see whether `MarqueeText` still asks it, and re-inlining the
+    /// gate would bring back the blank title under Reduce Motion with every rule
+    /// still consistent with itself.
     static func theTitleTakesBothGatesFromTheRule() {
         let code = strippedSource("Sources/NotchApp/UI/MarqueeText.swift")
-        require(code.contains("ChromeRules.marqueeHidesStaticLabel("),
-                "MarqueeText no longer asks ChromeRules whether to hide the static "
-                + "label, so the gate it applies can drift from the one that is checked")
-        require(code.contains("ChromeRules.marqueeShowsScroller("),
-                "MarqueeText no longer asks ChromeRules whether to show the scroller, "
+        require(code.contains("ChromeRules.marqueeScrolling("),
+                "MarqueeText no longer asks ChromeRules whether the title scrolls, "
                 + "so the gate it applies can drift from the one that is checked")
-        // `marqueeScrolls` is overflow alone; both gates must reach it only
+        // `marqueeScrolls` is overflow alone; the gate must reach it only
         // through `marqueeScrolling`, which also asks about Reduce Motion.
         require(!code.contains("ChromeRules.marqueeScrolls("),
                 "MarqueeText keys a gate on marqueeScrolls, which does not ask about "

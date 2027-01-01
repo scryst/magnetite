@@ -304,29 +304,10 @@ enum ChromeRules {
         textWidth > 0 && boxWidth > 0 && textWidth - boxWidth > 1
     }
 
-    /// The two gates the view applies. They must stay the same predicate, or an
-    /// overflowing title renders as nothing under Reduce Motion.
-    static func marqueeHidesStaticLabel(textWidth: CGFloat, boxWidth: CGFloat,
-                                        reduceMotion: Bool) -> Bool {
-        marqueeScrolling(textWidth: textWidth, boxWidth: boxWidth, reduceMotion: reduceMotion)
-    }
-
-    static func marqueeShowsScroller(textWidth: CGFloat, boxWidth: CGFloat,
-                                     reduceMotion: Bool) -> Bool {
-        marqueeScrolling(textWidth: textWidth, boxWidth: boxWidth, reduceMotion: reduceMotion)
-    }
-
+    /// The one gate the view applies to both the static label and the scroller, so an
+    /// overflowing title cannot render as nothing under Reduce Motion.
     static func marqueeScrolling(textWidth: CGFloat, boxWidth: CGFloat,
                                  reduceMotion: Bool) -> Bool {
         marqueeScrolls(textWidth: textWidth, boxWidth: boxWidth) && !reduceMotion
-    }
-
-    /// The text is legible in one of its two forms, never neither.
-    static func marqueeShowsSomething(textWidth: CGFloat, boxWidth: CGFloat,
-                                      reduceMotion: Bool) -> Bool {
-        marqueeShowsScroller(textWidth: textWidth, boxWidth: boxWidth,
-                             reduceMotion: reduceMotion)
-        || !marqueeHidesStaticLabel(textWidth: textWidth, boxWidth: boxWidth,
-                                    reduceMotion: reduceMotion)
     }
 }

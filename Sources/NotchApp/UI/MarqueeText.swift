@@ -27,17 +27,13 @@ struct MarqueeText: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var overflow: CGFloat { max(0, textWidth - boxWidth) }
-    /// Both gates come from `ChromeRules`, so `chromecheck` asserts the predicate the
-    /// view applies. They must agree: if the label hid on `scrolls` alone while the
-    /// scroller also required `!reduceMotion`, an overflowing title would render as
-    /// nothing under Reduce Motion.
-    private var hidesLabel: Bool {
-        ChromeRules.marqueeHidesStaticLabel(textWidth: textWidth, boxWidth: boxWidth,
-                                            reduceMotion: reduceMotion)
-    }
-    private var showsScroller: Bool {
-        ChromeRules.marqueeShowsScroller(textWidth: textWidth, boxWidth: boxWidth,
-                                         reduceMotion: reduceMotion)
+    /// One gate from `ChromeRules` hides the label and shows the scroller, so
+    /// `chromecheck` asserts the predicate the view applies. Two gates that disagreed
+    /// (the label hiding on overflow alone while the scroller also required
+    /// `!reduceMotion`) would render an overflowing title as nothing under Reduce Motion.
+    private var scrolls: Bool {
+        ChromeRules.marqueeScrolling(textWidth: textWidth, boxWidth: boxWidth,
+                                     reduceMotion: reduceMotion)
     }
     private var travel: Double { max(0.8, Double(overflow) / pointsPerSecond) }
     private var label: Text { attributedText.map { Text($0) } ?? Text(text) }
@@ -48,17 +44,17 @@ struct MarqueeText: View {
             .lineLimit(1)
             .truncationMode(.tail)
             // Hidden while the scrolling overlay is up, but still drives layout.
-            .opacity(hidesLabel ? 0 : 1)
-            .allowsHitTesting(attributedText == nil || !hidesLabel)
+            .opacity(scrolls ? 0 : 1)
+            .allowsHitTesting(attributedText == nil || !scrolls)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { measurement }
             .overlay(alignment: .leading) { scroller }
             .onChange(of: text) { _, _ in
                 shifted = false
-                DispatchQueue.main.async { shifted = showsScroller }
+                DispatchQueue.main.async { shifted = scrolls }
             }
-            .onChange(of: showsScroller) { _, now in shifted = now }
-            .onAppear { shifted = showsScroller }
+            .onChange(of: scrolls) { _, now in shifted = now }
+            .onAppear { shifted = scrolls }
             // Under Reduce Motion an overflowing line only truncates; the tooltip is the way
             // to read all of it.
             .help(overflow > 0 ? text : "")
@@ -77,7 +73,7 @@ struct MarqueeText: View {
 
     @ViewBuilder
     private var scroller: some View {
-        if showsScroller {
+        if scrolls {
             label
                 .font(font)
                 .lineLimit(1)
