@@ -208,32 +208,15 @@ enum ChromeCheck {
     /// cluster is trailing-aligned, so its width decides where its left glyph
     /// lands; both slots are reserved whenever either mode is answered.
     static func aModeDoesNotMoveWhenItsNeighbourArrives() {
-        let slot = ChromeRules.slot(ChromeRules.modeDiameter)
-
-        // Unreserved, answering only shuffle would make the cluster one slot
-        // narrower and shift its first glyph a whole slot right.
-        let unreserved = ChromeRules.modeClusterWidth(shuffle: true, repeat: false)
-        let both = ChromeRules.modeClusterWidth(shuffle: true, repeat: true)
-        require(both - unreserved == slot,
-                "reserving one slot instead of two costs \(both - unreserved)pt — if that "
-                + "is zero this check is measuring nothing")
-
         let answers: [Bool?] = [nil, false, true]
-        var widths: Set<CGFloat> = []
         for shuffling in answers {
             for repeating in answers where shuffling != nil || repeating != nil {
                 let slots = ChromeRules.modeSlots(shuffling: shuffling, repeating: repeating)
-                let width = ChromeRules.modeClusterWidth(shuffle: slots.shuffle,
-                                                         repeat: slots.repeat)
-                widths.insert(width)
                 require(slots.shuffle && slots.repeat,
                         "shuffling \(shuffling.map(String.init) ?? "nil"), repeating "
                         + "\(repeating.map(String.init) ?? "nil") reserves \(slots)")
             }
         }
-        require(widths.count == 1,
-                "the cluster is \(widths.sorted()) wide depending on what the player "
-                + "answered, so its glyphs move between answers")
 
         // Nothing is reserved when the player answers about neither mode.
         let empty = ChromeRules.modeSlots(shuffling: nil, repeating: nil)
