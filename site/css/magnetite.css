@@ -201,10 +201,8 @@ body::after {
    turns two copies against each other at unrelated rates while the whole
    swells, so the colors keep folding through each other like ink in water, and
    draws them at the stills' own size, 160 px, into one canvas the screen
-   stretches. As the page's own layers, turning and wider than the screen, the
-   copies and the lights came to 360 MB on a phone (412 wide), past what Android
-   Chrome keeps drawn: it dropped their tiles mid-scroll, blocks of the screen
-   and the light blinking out (10-30). Dark under the menu bar, so the
+   stretches. One canvas, because large turning layers exceed what Android Chrome
+   keeps drawn and it drops their tiles mid-scroll. Dark under the menu bar, so the
    recording's panel stays the brightest thing up there. */
 .mac__wall { position: absolute; inset: 0; pointer-events: none; background: #000; }
 .mac__wall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#000 9%, rgba(0, 0, 0, 0.6) 24%, rgba(0, 0, 0, 0.1) 58%, transparent 80%); }
@@ -317,7 +315,7 @@ body::after {
       --macw: calc(var(--fw) * 1.9531);
       /* The take is 400 points, so on this lid it is half the film's width;
          the camera ends --zoom times closer than the lid's own size, which
-         costs nothing to draw where a lid twice as large halved the frame rate. */
+         costs nothing to draw where a larger lid would cost frame rate. */
       --zoom: 2;
       --s0: 0.32;
       --w0: calc(var(--macw) * var(--s0));
@@ -375,9 +373,8 @@ body::after {
       animation-range: contain 6% contain 30%;
     }
     /* Once the camera faces the screen, the base falls away into the dark. It
-       starts by 17%: seen edge-on near the hinge, the deck's halftone and grit
-       mask crawl in the margin strip while scrolling (flickercheck, Chrome GPU,
-       1280x800@1: 12 hotspots with a 21% start, 8 at 18%, 0 at 17%). */
+       starts by 17%: nearer the hinge the deck's halftone and grit mask crawl
+       in Chrome while scrolling. */
     .mac__base > * {
       animation: fade linear both, soften linear both, gone linear both;
       animation-timeline: --journey;
@@ -472,9 +469,8 @@ body::after {
   }
 }
 /* The camera's eye is in the MacBook's own transform, on the notch the whole way,
-   so the MacBook is always looked at square on. The eye was the pin's
-   perspective-origin, which a phone animates on the page's thread: behind the
-   camera's move whenever that thread was busy, and the MacBook jumped. */
+   so the MacBook is always looked at square on. A perspective-origin on the pin
+   would animate on the page's thread and lag the camera on a phone. */
 @keyframes push {
   from {
     transform: translate(var(--x0), calc(var(--y0) - var(--top))) perspective(var(--p))
@@ -489,7 +485,7 @@ body::after {
 /* Every move on the journey is opacity, transform or filter, which the phone's
    compositor draws in step with the scroll. Visibility can't be: a keyframe with
    it moves the whole animation to the page's thread, and on a phone the words
-   showed a whole range behind the camera (10-30). So what hides is hidden by its
+   show a whole range behind the camera. So what hides is hidden by its
    own animation, which only flips at the end of the range, where it is already
    out of sight. */
 @keyframes gone {

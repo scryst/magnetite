@@ -1,12 +1,6 @@
 #!/usr/bin/env python3
-"""Static server for the site, with caching turned off.
-
-`python3 -m http.server` sends no cache directives at all, which leaves the
-browser free to heuristically cache — and it does, aggressively, for ES modules.
-The failure that costs real time is not a slow reload: it is a reload that
-silently serves the PREVIOUS module and hands you a screenshot of code you have
-already changed. Every byte here is answered `no-store`, so what is on screen is
-what is on disk.
+"""Static server for the site, answered no-store so a reload never shows a cached
+older file.
 
     python3 site/serve.py [port]
 """
@@ -33,10 +27,8 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
-    # The stdlib listen backlog is 5. The page asks for a dozen modules, its
-    # fonts, the film and the soundtrack at once, and past five macOS resets
-    # the rest: one reset module fails the whole graph, and the page loads
-    # dead one time in three with nothing but a network error to show for it.
+    # The stdlib backlog of 5 makes macOS reset connections when the page asks for
+    # its script, fonts, film and soundtrack at once.
     request_queue_size = 128
 
 
