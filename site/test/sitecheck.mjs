@@ -72,8 +72,7 @@ const attrsOf = (str) => Object.fromEntries([...str.matchAll(/([\w:-]+)(?:="([^"
 const ldBlocks = (text) => [...text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 
 const CHECKS = {
-  // The page, the app and the installer name one release. 0.1.10 shipped with
-  // the page still offering 0.1.9 for a day.
+  // The page, the app and the installer name one release.
   floor() {
     const out = [];
     if (!pinned || !pinSha) out.push('install.sh has no PIN_VERSION/PIN_SHA256');
@@ -165,9 +164,8 @@ const CHECKS = {
     return out;
   },
 
-  // Every guide in the sitemap is linked from the home page. For their first ten
-  // days the four guides were reachable only through the sitemap and each other, and
-  // Google left all four "Discovered - currently not indexed" with 0 impressions.
+  // Every guide in the sitemap is linked from the home page: sitemap-only pages
+  // are not indexed.
   homelinks() {
     const out = [];
     const sitemap = readFileSync(join(site, 'sitemap.xml'), 'utf8');
@@ -248,7 +246,7 @@ const CHECKS = {
     if (swift !== gen.markSwift(mark)) out.push('MagnetiteMark.swift is not what gen-mark.mjs derives');
     if (out.length > 1) out.push('rerun node site/test/gen-mark.mjs');
     // The symbol sheet is an inline <svg>, 300×150 by default: without a zero-size
-    // rule it pushes the whole page down on a phone (2026-10-29, a 157 px gap).
+    // rule it pushes the whole page down on a phone.
     const sheet = html.match(/<svg class="([\w-]+)"[^>]*>\s*<symbol/)?.[1];
     const sized = sheet && css.match(new RegExp(`\\.${sheet}\\s*\\{[^}]*\\}`))?.[0];
     if (!sized || !/width:\s*0[;\s]/.test(sized) || !/height:\s*0[;\s]/.test(sized)) out.push(`the #mark symbol sheet (.${sheet}) has no zero width and height in magnetite.css, so it takes 150 px of the page`);
@@ -290,7 +288,7 @@ const CHECKS = {
       if (codec !== 'h264') out.push(`${src} is ${codec}, not h264`);
       if (`${fw}×${fh}` !== `${clip.attrs.width}×${clip.attrs.height}`) out.push(`${src} is ${fw}×${fh}, its tag says ${clip.attrs.width}×${clip.attrs.height}`);
       // The notch's clips are drawn small; 800 px sources read soft on a Retina
-      // screen (11-02 refilm at 2x and 3x).
+      // screen.
       if (/^media\/(lyrics|closed)\.mp4$/.test(src) && fw < 1440) out.push(`${src} is ${fw} px wide, under 1440`);
       const [pw, ph] = webpSize(readFileSync(join(site, clip.attrs.poster ?? '')));
       if (`${pw}×${ph}` !== `${fw}×${fh}`) out.push(`${src}'s poster is ${pw}×${ph}`);
@@ -322,10 +320,9 @@ const CHECKS = {
     }
     // Started once, then re-armed from each frame: a callback fires only once.
     if ((read('js/site.js').match(/requestVideoFrameCallback\??\.?\(touch\)/g) ?? []).length < 2) out.push('the trackpad no longer follows the swipe loop');
-    // 11-05: the fingers swiped left (the film skips forward, a swipe to
-    // the right) and snapped back at the loop's start. Sample the curve over the
-    // loop and across its seam at 60 fps: the stroke goes right, and a finger
-    // you can see never moves more than a smooth step in one frame.
+    // The fingers swipe right and never snap back at the loop's start. Sample the
+    // curve over the loop and across its seam at 60 fps: the stroke goes right, and
+    // a finger you can see never moves more than a smooth step in one frame.
     const src = read('js/site.js').match(/const swipeAt = (\(t\) => \{[\s\S]*?\n\};)/)?.[1];
     if (!src) return [...out, 'site.js has no swipeAt(t) curve for the trackpad fingers'];
     const swipeAt = new Function(`return ${src.slice(0, -1)}`)();
@@ -342,9 +339,8 @@ const CHECKS = {
   },
 
   // No simulations. The page runs one module, site.js, which drives the film's
-  // two buttons; the old canvas sims cost a fan spin and a second of main thread.
-  // It draws only the light and the desktop, from 160 px stills (10-31): 8 KB
-  // holds that, not a sim.
+  // two buttons and draws only the light and the desktop from 160 px stills:
+  // 8 KB holds that, not a sim.
   script() {
     const out = [];
     const scripts = tags.filter((t) => t.name === 'script' && t.attrs.type !== 'application/ld+json');
@@ -357,8 +353,7 @@ const CHECKS = {
     return out;
   },
 
-  // US spelling in everything a visitor or crawler reads. The British forms of
-  // "license", "notarized" and "visualizer" shipped until a review caught them (2026-10-29).
+  // US spelling in everything a visitor or crawler reads.
   spelling() {
     const out = [];
     const uk = /\b(licence|colour\w*|favourite\w*|notaris\w*|organis\w*|visualis\w*|authoris\w*|normalis\w*|programme|centre[sd]?|behaviour\w*|catalogue|grey)\b/gi; // us-spelling: ok
@@ -370,8 +365,7 @@ const CHECKS = {
   },
 
   // The page has no color of its own: every color in its stylesheets is a
-  // neutral, so the recording is the only color on screen. A pink full stop
-  // was added as flair and read as random (2026-10-29).
+  // neutral, so the recording is the only color on screen.
   accent() {
     const out = [];
     for (const name of ['css/type.css', 'css/magnetite.css', 'css/legal.css']) {
@@ -387,14 +381,13 @@ const CHECKS = {
 
   // Close up, the recording is the one color in the window too: the screen's
   // song field drains to gray as the camera arrives, and is gray before the
-  // first gesture is named. Behind the player the field read as a brown
-  // gradient; the gray makes the player pop (2026-10-29).
+  // first gesture is named, so the player is what pops.
   gray() {
     const wall = css.match(/\.mac__wall \{\s*animation: (\w+) [^}]*animation-timeline: --journey;\s*animation-range: contain ([\d.]+)% contain ([\d.]+)%/);
     if (!wall) return ['.mac__wall has no animation on the journey'];
     const out = [];
     // From grayscale(0), not none: a filter that comes on partway down the journey
-    // rebuilds the layer, and a phone redraws the screen mid-scroll (10-30, mobile).
+    // rebuilds the layer, and a phone redraws the screen mid-scroll.
     if (!new RegExp(`@keyframes ${wall[1]} \\{\\s*from \\{ filter: grayscale\\(0\\); \\}\\s*to \\{ filter: grayscale\\(1\\); \\}`).test(css)) out.push(`@keyframes ${wall[1]} has to run from filter: grayscale(0) to grayscale(1)`);
     const first = css.match(/\.moves li:nth-child\(1\) \{[^}]*animation-range: contain ([\d.]+)%/);
     if (!first) out.push('no range for the first gesture');
@@ -402,19 +395,12 @@ const CHECKS = {
     return out;
   },
 
-  // The MacBook is drawn to Apple's measurements, not by eye. These are read
-  // off Apple's top-down store photo of the 14-inch (mbp14-spaceblack-gallery2,
-  // the body 1298 px wide) in hundredths of the body's width. The grilles were
-  // drawn at half their width until a review caught it (2026-10-29).
-  // Song changes. As the page's layers (four lights, four desktops, each
-  // desktop's two turning copies wider than the screen) the songs held some
-  // 500-700 MB on a phone (412 wide), past what Android Chrome keeps drawn, and
-  // it dropped their tiles mid-scroll: blocks of the light and the screen
-  // blinking out, the "spazzing" seen three passes running (10-30). Now
-  // each is one canvas at its stills' size, drawn while on screen. The song
+  // Song changes. Each song is one canvas at its stills' size, drawn while on
+  // screen, because as the page's own layers the songs exceed what Android
+  // Chrome keeps drawn and it drops their tiles mid-scroll. The song
   // going stays whole under the one coming in, so the light never dims
-  // mid-change. Every glow is opaque color under glow-mask.webp: the tour's lost
-  // its falloff to it once and drew flat blocks of color around the clips.
+  // mid-change. Every glow is opaque color under glow-mask.webp, without which
+  // it draws flat blocks of color around the clips.
   songs() {
     const out = [];
     const js = read('js/site.js');
@@ -428,6 +414,9 @@ const CHECKS = {
     if (!/(?:^|\s)mask: url\(\.\.\/media\/glow-mask\.webp\)/.test(body)) out.push('.shot__media::before has no glow-mask.webp; the glows are flat blocks without it');
     return out;
   },
+  // The MacBook is drawn to Apple's measurements, not by eye. These are read
+  // off Apple's top-down store photo of the 14-inch (mbp14-spaceblack-gallery2,
+  // the body 1298 px wide) in hundredths of the body's width.
   deck() {
     const out = [];
     const text = read('css/magnetite.css');
@@ -458,12 +447,12 @@ const CHECKS = {
   },
 
   // Chrome sorts the faces of the 3D MacBook itself, and two faces in one plane
-  // are ordered by rounding noise: at some scroll positions half the screen went
-  // behind the lid's black for one frame (tools/flickercheck.mjs, 2026-10-29), so
+  // are ordered by rounding noise: at some scroll positions half the screen goes
+  // behind the lid's black for one frame (tools/flickercheck.mjs), so
   // the screen sits a pixel above the lid. The deck's halftone is finer than the
   // pixels it lands on once the camera lays it edge-on and is sampled without
   // mipmaps, so it crawls as moire unless it is blurred as the camera arrives;
-  // 3px, started by 6% of the journey, was the least that held at 1280 wide.
+  // 3px, started by 6% of the journey, is the least that holds at 1280 wide.
   flicker() {
     const out = [];
     const rule = (sel) => css.match(new RegExp(`(?:^|\\s)${sel.replace(/[.>*]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
@@ -478,8 +467,7 @@ const CHECKS = {
     const blur = css.match(/@keyframes soften \{\s*from \{ filter: blur\(0\); \}\s*to \{ filter: blur\(([\d.]+)px\); \}/)?.[1];
     if (!blur || Number(blur) < 3) out.push(`the deck is blurred from blur(0) to ${blur ?? '?'}px; 2px left the moire at 1280 wide, 3px held`);
     // Blur is applied before projection, so near the hinge the deck's print
-    // still crawled in the margin strip (2026-11-04, real Chrome GPU at
-    // 1280x800@1: 12 hotspots with the fade starting at 21%, 8 at 18%, 0 at 17%).
+    // still crawls in Chrome unless it fades by 17%.
     const fadeAt = base[1].split(',').map((a) => a.trim().split(/\s+/)[0]).indexOf('fade');
     const fade = base[3].split(',')[fadeAt]?.match(/contain ([\d.]+)% contain ([\d.]+)%/);
     if (fadeAt < 0 || !fade || Number(fade[1]) > 17) out.push(`the deck starts fading at ${fade?.[1] ?? '?'}% of the journey; it has to start by 17%, or its print crawls near the hinge`);
@@ -488,8 +476,7 @@ const CHECKS = {
 
   // A phone's compositor moves opacity, transform and filter in step with the
   // scroll; any other property in a keyframe sends that whole animation to the
-  // page's thread, which on a phone ran a range behind the camera: the headline
-  // showed over a zoomed-in MacBook and the MacBook jumped (2026-10-30). So a
+  // page's thread, which on a phone runs a range behind the camera. So a
   // keyframe that moves something animates only those, and what has to hide
   // does it in a visibility-only keyframe of its own.
   compositor() {
@@ -504,8 +491,7 @@ const CHECKS = {
     }
     if (/\.journey__pin \{[^}]*perspective/.test(bare)) out.push('the pin has its own perspective; keep the eye in the MacBook\'s transform');
     // Two animations on one element that move the same property can't be
-    // composited together: the headline's fade and its return ran on the
-    // page's thread and it trailed the camera.
+    // composited together: they run on the page's thread and trail the camera.
     const moves = {};
     for (const m of bare.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^}]*\})*)\s*\}/g)) {
       moves[m[1]] = [...m[2].matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1]).filter((x) => moving.has(x));
@@ -522,8 +508,7 @@ const CHECKS = {
   },
 
   // The film sits on the drawn screen at the size it was filmed, so its notch is
-  // the drawn notch. 0.1.13 placed a 400-point take as if it were 800 points wide,
-  // and the notch on the MacBook read twice its real size.
+  // the drawn notch, or the notch on the MacBook reads the wrong size.
   scale() {
     const out = [];
     const take = readFileSync(join(repo, 'tools/notchtake.swift'), 'utf8')
@@ -546,8 +531,7 @@ const CHECKS = {
   },
 
   // The gestures under the film take turns: each line has gone before the next
-  // comes, so no scroll position shows two on top of each other. Overlapping
-  // ranges put "Drag" over "Swipe" mid-scroll (2026-10-29).
+  // comes, so no scroll position shows two on top of each other.
   moves() {
     const ranges = [...css.matchAll(/\.moves li:nth-child\((\d)\) \{[^}]*animation-range: contain ([\d.]+)% contain ([\d.]+)%/g)].map((m) => m.slice(1).map(Number));
     if (ranges.length !== 3) return [`found ${ranges.length} gesture ranges, expected 3`];
@@ -559,7 +543,7 @@ const CHECKS = {
   },
 
   // The product's name is on screen from the first frame and on the dock that
-  // follows the reader; the page had it only in the footer.
+  // follows the reader.
   name() {
     const out = [];
     const main = html.indexOf('<main');
@@ -575,9 +559,9 @@ const CHECKS = {
   },
 
   // The dock counts only a Download button that can be seen. The hero's stays
-  // inside the window while the film holds it, faded out, and an
-  // IntersectionObserver counted it: no way to the download for the whole
-  // journey (2026-10-29).
+  // inside the window while the film holds it, faded out, so an
+  // IntersectionObserver alone would count it and offer no way to the download
+  // for the whole journey.
   dock() {
     const code = read('js/site.js');
     if (/checkVisibility\?\.\(\{[^}]*opacityProperty: true[^}]*visibilityProperty: true/.test(code)) return [];
@@ -707,8 +691,7 @@ const CHECKS = {
 
   // The sitemap lists every page a search engine may index and nothing else: each
   // entry is a file that ships, and each indexable file is listed. No <lastmod>:
-  // hand-kept dates sat at 10-31 while six pages changed through 11-06, and a
-  // crawler that finds lastmod wrong stops trusting it.
+  // hand-kept dates drift, and a crawler that finds lastmod wrong stops trusting it.
   sitemap() {
     const out = [];
     const xml = read('sitemap.xml');

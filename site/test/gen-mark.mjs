@@ -10,12 +10,9 @@
 // so the silhouette has no closed form and cannot be written down. It has to
 // come from the master's pixels.
 //
-// But "from the pixels" does not mean "as a polygon". What stood here before
-// was traced by hand into 70 straight segments, and at masthead size every one
-// of the joints was visible: the drops were faceted, the shoulders had corners
-// on them, and the vertex well came to a point. This fits CUBICS to the same
-// contour instead — the curve the pour actually produced, at a tolerance in
-// fractions of a master pixel, in roughly a third of the commands.
+// The contour is fitted with CUBICS, not straight segments: facets show at
+// masthead size, and the fit holds to a fraction of a master pixel in far fewer
+// commands.
 //
 // The tile is the opposite case and gets the opposite treatment. A superellipse
 // has an exact parametric form, and icon.html evaluates it directly; tracing
@@ -585,12 +582,6 @@ export function inlineGlyph(mark) {
 
 /**
  * The app's copy: the same curves as Swift, in a unit box with y pointing up.
- *
- * The menu bar had an SF Symbol in it — `rectangle.topthird.inset.filled`, a
- * generic notch shape — for the app's whole life. It was never the mark, so the
- * one place the app is visible when it is doing its job was the one place the
- * logo was not, and the tab, the Dock and the page could agree with each other
- * all day without that mattering.
  *
  * A path rather than a bundled image, for two reasons. It is resolution-free,
  * which a menu bar spanning Retina and non-Retina displays actually needs; and
