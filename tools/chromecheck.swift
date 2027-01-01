@@ -330,9 +330,8 @@ enum ChromeCheck {
         }
     }
 
-    /// The heart holds one place on every track, in the repeat toggle's column. It
-    /// used to trail the title, so it jumped with each song's length and the button
-    /// was never where the hand last found it.
+    /// The heart holds one place on every track, in the repeat toggle's column, so the
+    /// hand finds it whatever the title's length.
     static func theHeartSitsInRepeatsColumn() {
         let code = strippedSource("Sources/NotchApp/UI/NotchView.swift")
         guard !code.isEmpty, let track = section(code, from: "private var trackLine")
@@ -437,8 +436,7 @@ enum ChromeCheck {
     /// a copy with numbers of its own.
     static func theTraceHasSomethingToRunAlong() {
         let code = strippedSource("Sources/NotchApp/UI/NotchView.swift")
-        // Anchored on the whole declaration: the name alone also matched a
-        // renamed `progressTrackDisabled` outside the body's reach.
+        // The whole declaration, so a longer name that starts the same does not match.
         guard let track = section(code, from: "private var progressTrack: some View") else {
             require(false, "the progress trace has no track behind it")
             return
@@ -731,9 +729,7 @@ enum ChromeCheck {
     }
 
     /// Animation curves come from `Motion`, the one place they are written; an
-    /// inline spring bypasses it. PRODUCT.md no longer promises Reduce Motion
-    /// support, but the mechanism costs one branch and keeping every curve in one
-    /// vocabulary prevents a stray spring ringing past its rest size.
+    /// inline spring bypasses it and can ring past its rest size.
     static func everyCurveAsksAboutReduceMotion() {
         let fm = FileManager.default
         var offenders: [String] = []
