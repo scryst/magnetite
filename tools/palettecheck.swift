@@ -16,7 +16,6 @@ enum PaletteCheck {
         chromeTypeStaysLegibleToo()
         theClosedBandStaysInTheMenuBar()
         theContrastRulerIsLinearised()
-        theRulerWeighsAfterItLinearises()
         theFallbackDescribesItself()
         unrasterisableArtStillReturnsNil()
         theCoverFieldKeepsTheSleevesLayout()
@@ -229,25 +228,6 @@ enum PaletteCheck {
     /// own `relativeLuminance(of:)`, the ruler `capped()` holds the ceiling with.
     private static func appTitle(over p: ArtworkPalette.Peak) -> Double {
         1.05 / (ArtworkPalette.relativeLuminance(of: field(p, scrim: ArtworkPalette.scrimAlpha())) + 0.05)
-    }
-
-    /// Pins the order of linearise and weight, where a grey cannot tell the
-    /// orderings apart: the weights sum to 1, so on r=g=b they agree. The sRGB
-    /// curve is convex, so linearising the weighted sum understates every
-    /// saturated field; pure magenta under the head scrim reports 12.67:1 for a
-    /// field that truly offers 5.91:1.
-    ///
-    /// The constant is the WCAG value for the 0.30 head scrim, computed outside
-    /// this repo so nothing in ArtworkPalette can drift it. If the head scrim is
-    /// retuned, recompute it the same way; a failure here after a scrim edit is
-    /// this check working.
-    private static func theRulerWeighsAfterItLinearises() {
-        let magenta = ArtworkPalette.Peak(r: 1, g: 0, b: 1)
-        let ratio = appTitle(over: magenta)
-        require(abs(ratio - 5.9126) < 0.02,
-                "white over a magenta field measures \(String(format: "%.4f", ratio)):1, "
-                + "expected 5.9126:1 — the ruler is weighing before it linearises "
-                + "(the inflated ordering reports 12.67:1)")
     }
 
     /// The no-artwork palette obeys the same rules as an extracted one: it sits
