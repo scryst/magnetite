@@ -1,3 +1,11 @@
+:root {
+  color-scheme: dark;
+  --ink: #F2F0EB;
+  --ink-soft: #A3A09A;
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+}
+
 /* Geist, variable weight 100–900, Latin subset, self-hosted. OFL: fonts/OFL-Geist.txt. */
 @font-face {
   font-family: 'Geist';

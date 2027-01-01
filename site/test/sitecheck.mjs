@@ -374,7 +374,7 @@ const CHECKS = {
   // was added as flair and read as random (2026-10-29).
   accent() {
     const out = [];
-    for (const name of ['css/magnetite.css', 'css/legal.css']) {
+    for (const name of ['css/type.css', 'css/magnetite.css', 'css/legal.css']) {
       const text = read(name).replace(/\/\*[\s\S]*?\*\//g, '');
       for (const m of text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})\b|rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/gi)) {
         const hex = m[1] && (m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1]);

@@ -10,15 +10,10 @@
  */
 
 :root {
-  color-scheme: dark;
   --bg: #000;
-  --ink: #F2F0EB;
-  --ink-soft: #A3A09A;
   --line: rgb(242 240 235 / 0.28);
 
   --display: 'Geist', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
-  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
 
   --gutter: 20px;
   /* The film's width, and the column everything below it keeps. */
