@@ -1124,8 +1124,8 @@ final class MediaManager {
     /// refuses, so the panel never keeps a state the player does not have.
     private func command(_ source: MusicSource, shuffling: Bool? = nil, repeating: Bool? = nil) {
         guard source == .spotify else {
-            if let shuffling { bridge.setMode(.shuffle, shuffling, source: source) }
-            if let repeating { bridge.setMode(.repeat, repeating, source: source) }
+            if let shuffling { bridge.setMode(.shuffle, shuffling) }
+            if let repeating { bridge.setMode(.repeat, repeating) }
             return refreshSoon()
         }
         Task { @MainActor in

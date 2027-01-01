@@ -534,8 +534,8 @@ final class MediaBridge: @unchecked Sendable {
         // apiece), so four reads nobody used made every poll a third longer and
         // delayed the press that arrived behind it.
         if source == .music {
-            s.shuffling = Self.shuffleState(app, source: source)
-            s.repeating = Self.repeatState(app, source: source)
+            s.shuffling = Self.shuffleState(app)
+            s.repeating = Self.repeatState(app)
         }
         s.liked = source == .music
             ? (track as? NSObject)?.value(forKey: "favorited") as? Bool
@@ -604,18 +604,6 @@ final class MediaBridge: @unchecked Sendable {
 
     // MARK: Modes
 
-    /// Spotify uses plain booleans; Music uses `shuffle enabled` and a
-    /// three-state `song repeat` enum. Read through KVC because one selector
-    /// cannot cover both shapes.
-    private static func key(_ mode: Mode, _ source: MusicSource) -> String {
-        switch (mode, source) {
-        case (.shuffle, .spotify): return "shuffling"
-        case (.shuffle, .music):   return "shuffleEnabled"
-        case (.repeat, .spotify):  return "repeating"
-        case (.repeat, .music):    return "songRepeat"
-        }
-    }
-
     enum Mode { case shuffle, `repeat` }
 
     /// Music's repeat is off / one / all. It is collapsed to a boolean and
@@ -623,14 +611,15 @@ final class MediaBridge: @unchecked Sendable {
     private static let repeatOff: UInt32 = 0x6b52_704f   // 'kRpO'
     private static let repeatAll: UInt32 = 0x6b41_6c6c   // 'kAll'
 
-    private static func shuffleState(_ app: MediaPlayerApp, source: MusicSource) -> Bool? {
-        (app as? NSObject)?.value(forKey: key(.shuffle, source)) as? Bool
+    /// Music's `shuffle enabled` and `song repeat`, read through KVC; only Music's
+    /// modes go over the bridge.
+    private static func shuffleState(_ app: MediaPlayerApp) -> Bool? {
+        (app as? NSObject)?.value(forKey: "shuffleEnabled") as? Bool
     }
 
-    private static func repeatState(_ app: MediaPlayerApp, source: MusicSource) -> Bool? {
-        guard let raw = (app as? NSObject)?.value(forKey: key(.repeat, source)) else { return nil }
-        if source == .spotify { return raw as? Bool }
-        guard let code = (raw as? NSNumber)?.uint32Value else { return nil }
+    private static func repeatState(_ app: MediaPlayerApp) -> Bool? {
+        guard let code = ((app as? NSObject)?.value(forKey: "songRepeat") as? NSNumber)?.uint32Value
+        else { return nil }
         return code != repeatOff
     }
 
@@ -667,13 +656,15 @@ final class MediaBridge: @unchecked Sendable {
         }
     }
 
-    func setMode(_ mode: Mode, _ on: Bool, source: MusicSource) {
-        command(source) { app in
+    func setMode(_ mode: Mode, _ on: Bool) {
+        command(.music) { app in
             guard let app = app as? NSObject else { return }
-            let value: Any = (mode == .repeat && source == .music)
-                ? NSNumber(value: on ? Self.repeatAll : Self.repeatOff)
-                : on
-            app.setValue(value, forKey: Self.key(mode, source))
+            switch mode {
+            case .shuffle: app.setValue(on, forKey: "shuffleEnabled")
+            case .repeat:
+                app.setValue(NSNumber(value: on ? Self.repeatAll : Self.repeatOff),
+                             forKey: "songRepeat")
+            }
         }
     }
 
