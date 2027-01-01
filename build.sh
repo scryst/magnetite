@@ -15,14 +15,25 @@ cd "$(dirname "$0")"
 
 CONFIG="${1:-release}"
 STAGE_RELEASE="${2:-}"
-case "$*" in
-  ""|debug|release|"release --stage-release") ;;
-  *)
-    echo "error: unsupported arguments: $*" >&2
-    echo "  usage: ./build.sh [debug | release [--stage-release]]" >&2
-    exit 2
-    ;;
-esac
+if [[ $# -gt 2 ]]; then
+  echo "error: expected at most two arguments, got $#" >&2
+  echo "  usage: ./build.sh [debug|release] [--stage-release]" >&2
+  exit 2
+fi
+if [[ "$CONFIG" != "debug" && "$CONFIG" != "release" ]]; then
+  echo "error: configuration must be debug or release" >&2
+  echo "  usage: ./build.sh [debug|release] [--stage-release]" >&2
+  exit 2
+fi
+if [[ -n "$STAGE_RELEASE" && "$STAGE_RELEASE" != "--stage-release" ]]; then
+  echo "error: unknown argument '$STAGE_RELEASE'" >&2
+  echo "  usage: ./build.sh [debug|release] [--stage-release]" >&2
+  exit 2
+fi
+if [[ "$CONFIG" == "debug" && "$STAGE_RELEASE" == "--stage-release" ]]; then
+  echo "error: --stage-release requires a release build" >&2
+  exit 2
+fi
 # `.noindex`, and the suffix is the whole point: Spotlight skips any directory
 # whose name ends in it. Assembled anywhere else, the freshly built bundle is
 # indexed alongside the copy the user actually installed, and every launcher —
