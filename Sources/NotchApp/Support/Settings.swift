@@ -6,45 +6,15 @@ import Observation
 struct Stored<Value> {
     let key: String
     let fallback: Value
-    private let get: (String) -> Value?
-    private let set: (String, Value) -> Void
 
     var wrappedValue: Value {
-        get { get(key) ?? fallback }
-        nonmutating set { set(key, newValue) }
+        get { UserDefaults.standard.object(forKey: key) as? Value ?? fallback }
+        nonmutating set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 
-    init(_ key: String, _ fallback: Value,
-         get: @escaping (String) -> Value?,
-         set: @escaping (String, Value) -> Void) {
+    init(_ key: String, _ fallback: Value) {
         self.key = key
         self.fallback = fallback
-        self.get = get
-        self.set = set
-    }
-}
-
-extension Stored where Value == Bool {
-    init(_ key: String, _ fallback: Value) {
-        self.init(key, fallback,
-                  get: { UserDefaults.standard.object(forKey: $0) as? Bool },
-                  set: { UserDefaults.standard.set($1, forKey: $0) })
-    }
-}
-
-extension Stored where Value == Double {
-    init(_ key: String, _ fallback: Value) {
-        self.init(key, fallback,
-                  get: { UserDefaults.standard.object(forKey: $0) as? Double },
-                  set: { UserDefaults.standard.set($1, forKey: $0) })
-    }
-}
-
-extension Stored where Value == String {
-    init(_ key: String, _ fallback: Value) {
-        self.init(key, fallback,
-                  get: { UserDefaults.standard.string(forKey: $0) },
-                  set: { UserDefaults.standard.set($1, forKey: $0) })
     }
 }
 
