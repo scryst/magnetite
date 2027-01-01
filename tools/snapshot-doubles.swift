@@ -53,7 +53,6 @@ final class NotchController {
     var isMouseInside = false
     var hoverWillOpen: Bool { isMouseInside }
     var isExpanded = false
-    var hasMedia = true
     var hasLyrics = false
     var notification: Notification = .none
     var isMiniPlayerShown = true
@@ -70,15 +69,6 @@ final class NotchController {
                                 + (hasLyrics ? ChromeRules.lyricsBody : 0))
         : ChromeRules.retractedSize(collapsed: notchSize, band: menuBarHeight,
                                     hasContent: isMiniPlayerShown || notification.isSome)
-    }
-    var retractedHeight: CGFloat {
-        ChromeRules.retractedSize(collapsed: notchSize, band: menuBarHeight,
-                                  hasContent: isMiniPlayerShown || notification.isSome).height
-    }
-    var expandedSize: CGSize {
-        CGSize(width: ChromeRules.panelWidth,
-               height: notchSize.height + ChromeRules.expandedBody
-                   + (hasLyrics ? ChromeRules.lyricsBody : 0))
     }
     var topCornerRadius: CGFloat { isExpanded ? 0 : 9 }
     var bottomCornerRadius: CGFloat { isExpanded ? 24 : cutoutCornerRadius }
@@ -99,11 +89,9 @@ final class FerrofluidSim {
              height: Double(i % 5) / 4, field: 0.7)
     }
     var frame = 0
-    var isSettled = true
     var hasSound = false
     var swell: Double = 0.7
     var raised: Double = 0.2
-    var impact: Double = 0
     var light: Double = 0
     var inkOpen: Double = 1
     var pointerRim: Double = 0.5
