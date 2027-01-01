@@ -14,6 +14,7 @@ swiftc -O -parse-as-library tools/fluidfilm.swift \
   Sources/NotchApp/UI/FerrofluidView.swift Sources/NotchApp/Notch/NotchShape.swift \
   Sources/NotchApp/Audio/FerrofluidSim.swift Sources/NotchApp/Audio/AudioLevels.swift \
   Sources/NotchApp/Audio/AudioTap.swift Sources/NotchApp/Support/ChromeRules.swift \
+  Sources/NotchApp/Support/Diagnostics.swift \
   -o "$work/fluidfilm"
 ffmpeg -v error -y -ss "$start" -t "$secs" -i "$song" -ac 1 -ar 48000 -f f32le "$work/audio.f32"
 rm -rf "$work/frames"

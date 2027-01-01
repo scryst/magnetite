@@ -4,7 +4,7 @@
 // The hero is a MacBook drawn in CSS 3D that a scroll timeline dollies, tips and fades. Chrome
 // sorts the faces of such a scene itself, and two faces in one plane (the lid and the screen on
 // it) or touching along an edge are ordered by rounding noise: at some scroll positions half the
-// screen went behind the lid's black for one frame, "as if two objects were inside each other".
+// screen goes behind the lid's black for one frame.
 // Print-fine textures on a face seen nearly edge-on (the deck's halftone) are sampled without
 // mipmaps and crawl as moire while the camera moves. Neither changes anything in the DOM, so no
 // style or layout check can see them. This one measures pixels.
@@ -27,7 +27,7 @@
 //           never takes a block somewhere and straight back),
 //   rest    a block that differs between two captures at the same scroll position,
 // then clustered into hotspots: scroll y, journey %, box, the elements under it. Step 1 finds
-// what step 2 steps over: the screen's order flip lasted one scroll pixel.
+// what step 2 steps over: an order flip can last one scroll pixel.
 // --css injects a stylesheet and --hide display:nones elements, to bisect a hotspot.
 //
 // --live is the other half: the video plays, the camera is scrolled at --speed px/s by a wheel
@@ -38,30 +38,29 @@
 // one frame and right again is a flip. Time is frozen unless --live-time=run; the song is pinned
 // unless --live-song=free. --cpu=N slows the page's main thread N times (as a phone's is) while the
 // compositor keeps the scroll, so anything the main thread draws falls behind what the compositor
-// draws: a phone's frames showed the hero's words a whole range behind its camera (10-30). And --mask's elements (default: the screen, the dock, the download
-// buttons) are left out of the comparison.
+// draws. And --mask's elements (default: the screen, the dock, the download buttons) are left out
+// of the comparison.
 // A live or idle 0 counts only once the same build flags a plant: --live --live-time=run
 // --css=tools/flicker-plants/one-frame-blink.css and --idle --css=tools/flicker-plants/strobe.css must both
-// report h1#hero-title (10-30: frozen time hid a blink, and a three-frame blink is not a one-frame flip).
+// report h1#hero-title (frozen time can hide a blink, and a three-frame blink is not a one-frame flip).
 // --idle parks the camera at several points of the journey with time running and looks for
 // blocks that strobe from frame to frame. --dump writes the frames of a scroll range (cropped
 // to --dump-crop in CSS px, scaled by --dump-up) to OUT/frames, for a before/after strip.
 // --channel/--exe/--launch-args pick a real Chrome and its GPU flags instead of the bundled
-// headless shell, which draws with software GL. Playwright's headless Chrome composited the page
-// in software in every run so far (GPU raster and WebGL stayed on), so a pass says nothing about
-// the Mac's GPU path; every report records what it was in env.gpu.
+// headless shell, which draws with software GL. Playwright's headless Chrome may composite the
+// page in software (GPU raster and WebGL stay on), so a pass says nothing about the Mac's GPU
+// path; every report records what it was in env.gpu.
 // What block means cannot see: a blur (it keeps a block's mean), so "crisp to soft" needs eyes.
 //
 // Exit 0: no hotspots. Exit 1: hotspots (report-BROWSER.json, hotspots.png and frame pairs are
 // in --out). Exit 2: usage or tooling error. A browser that cannot run the scroll timeline has
 // no journey to flicker: it is reported as skipped and passes.
 
-import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, createReadStream } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, resolve, extname, normalize, sep } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodePNG, encodePNG, newImage, blit, drawText, textWidth, fillRect } from './lib/png.mjs';
+import { loadPlaywright, serve } from './lib/serve.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -90,46 +89,6 @@ function parseSizes(s) {
     if (!m) die(`bad size "${t}" (want 1280x800@1)`);
     return { w: +m[1], h: +m[2], dpr: m[3] ? +m[3] : 1 };
   });
-}
-
-// ---- Playwright, wherever it lives --------------------------------------------------------
-async function loadPlaywright() {
-  // Set PLAYWRIGHT_DIR to any folder with playwright installed.
-  const roots = [process.env.PLAYWRIGHT_DIR, process.cwd(), HERE].filter(Boolean);
-  const require = createRequire(import.meta.url);
-  for (const r of roots) {
-    try { return require(require.resolve('playwright', { paths: [r] })); } catch { /* next */ }
-  }
-  try { return await import('playwright'); } catch { /* none */ }
-  die('playwright is not installed (set PLAYWRIGHT_DIR to a folder whose node_modules has it)');
-}
-
-// ---- a small static server: Range for video, no caching -----------------------------------
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain' };
-function serve(root, overrides = {}) {
-  const base = resolve(root);
-  const server = createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (overrides[p] !== undefined) { res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); return res.end(overrides[p]); }
-    if (p.endsWith('/')) p += 'index.html';
-    const file = normalize(join(base, p));
-    if (file !== base && !file.startsWith(base + sep)) { res.writeHead(403); return res.end(); }
-    if (!existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); return res.end('not found'); }
-    const size = statSync(file).size, type = TYPES[extname(file)] || 'application/octet-stream';
-    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-    const head = { 'content-type': type, 'cache-control': 'no-store', 'accept-ranges': 'bytes' };
-    if (range && (range[1] || range[2])) {
-      const start = range[1] ? +range[1] : Math.max(0, size - +range[2]);
-      const end = range[1] && range[2] ? Math.min(+range[2], size - 1) : size - 1;
-      res.writeHead(206, { ...head, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': end - start + 1 });
-      return createReadStream(file, { start, end }).pipe(res);
-    }
-    res.writeHead(200, { ...head, 'content-length': size });
-    createReadStream(file).pipe(res);
-  });
-  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}/` })));
 }
 
 // ---- pixels -> block means ----------------------------------------------------------------
@@ -240,10 +199,11 @@ async function freeze(page) {
     for (const s of document.querySelectorAll('*')) if (s.style && s.style.transition) s.style.transition = 'none';
   });
 }
-const PIN = `(() => {
-  const pin = () => { for (const i of document.querySelectorAll('[data-glow] i')) { const c = i.dataset.for === 'pop' ? 'on' : ''; if (i.className !== c) i.className = c; } };
-  new MutationObserver(pin).observe(document, { attributes: true, subtree: true, attributeFilter: ['class'] });
-})();`;
+// The light and the desktop take their song from the film's time, so the page always reads the first song's.
+const PIN = () => {
+  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', { ...time, get: () => 0 });
+};
 const raf2 = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 
 async function makeGrab(ctx, page) {
@@ -287,8 +247,6 @@ async function sweep(pw, base, cfg) {
       let gl = ''; try { const c = document.createElement('canvas').getContext('webgl'); const e = c.getExtension('WEBGL_debug_renderer_info'); gl = e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'webgl'; } catch { gl = 'no webgl'; }
       return { ua: navigator.userAgent, gl, timeline: CSS.supports('animation-timeline: view()') };
     });
-    // Playwright's headless Chrome composited in software (gpu_compositing disabled_software) in
-    // every run here, whatever the GPU; a headed Chrome may not. A report says which one it was.
     if (OPT.browser === 'chromium') {
       try {
         const cdp = await browser.newBrowserCDPSession(), f = (await cdp.send('SystemInfo.getInfo')).gpu.featureStatus || {};
@@ -377,7 +335,7 @@ async function sweep(pw, base, cfg) {
           await at(ys[k]);
           const img = decodePNG(await grab());
           crops.push({ k, y: ys[k], img });
-          if (hi === 0) writeFileSync(join(OUT, `${tag}-hotspot1-y${ys[k]}.png`), await sharePng(img, cfg.dpr));
+          if (hi === 0) writeFileSync(join(OUT, `${tag}-hotspot1-y${ys[k]}.png`), cropLabel(img, cfg.dpr, [0, 0, cfg.w, cfg.h], 1));
         }
         rows.push({ h, hi, crops });
       }
@@ -460,14 +418,14 @@ async function liveSweep(ctx, page, cfg, res, { y0, y1, j0, j1 }) {
 
   // the settled pictures, one every --ref-step px (block means only: 400 PNGs would not fit in memory),
   // at the screencast's own size: what clip.scale means differs between Chrome builds (at 390x844@3 Mac
-  // Chrome gave 130x281 against 390x844 live frames, so no frame matched and the sweep crashed, 10-30).
+  // Chrome gave 130x281 against 390x844 live frames, so no frame matched).
   const pngW = (b64) => Buffer.from(b64, 'base64').readUInt32BE(16);
   const shotAt = (where, scale) => cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, fromSurface: true, clip: { x: where.px, y: where.py, width: cfg.w, height: cfg.h, scale } });
   let refScale = 1 / cfg.dpr;
   if (got.length) { const w0 = pngW(got[0].data), wr = pngW((await shotAt(await maskRects(page), refScale)).data); if (wr !== w0) refScale *= w0 / wr; }
   const refs = [];
   // Pixels run up to --lag-max px ahead of the offset a frame reports, so the settled pictures reach that far past
-  // both ends; otherwise frames at the turn of a pass (still a real scroll position) read as torn (10-30).
+  // both ends; otherwise frames at the turn of a pass (still a real scroll position) read as torn.
   const maxY = await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight);
   for (let y = Math.max(0, y0 - OPT.lagMax); y <= Math.min(maxY, y1 + OPT.lagMax); y += OPT.refStep) {
     await at(y);
@@ -489,7 +447,7 @@ async function liveSweep(ctx, page, cfg, res, { y0, y1, j0, j1 }) {
     geom ||= L;
     const lc = coarsen(L.means, L.bw, L.bh, F);
     // Where the mask (the playing film) covers most of the settled page there is nothing to compare, and the
-    // nearest picture that has something is far enough off to read the film as torn (390x844 past y 2142, 10-30).
+    // nearest picture that has something is far enough off to read the film as torn (390x844 past y 2142).
     const near = refs.reduce((a, r, i) => (Math.abs(r.y - picks[n].y) < Math.abs(refs[a].y - picks[n].y) ? i : a), 0);
     if (refs[near].c.full.reduce((p, q) => p + (q ? 1 : 0), 0) < 0.25 * refs[near].c.full.length) { masked++; continue; }
     let best = -1, bestCost = Infinity;
@@ -630,16 +588,6 @@ function cropLabel(img, dpr, [cx, cy, cw, ch], up, label) {
   return encodePNG(w, h, out, 3);
 }
 
-// A full frame shrunk to CSS pixels, as RGB.
-async function sharePng(img, dpr) {
-  const s = Math.max(1, Math.round(dpr)), w = Math.floor(img.width / s), h = Math.floor(img.height / s), out = new Uint8Array(w * h * 3);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const o = (y * s * img.width + x * s) * img.channels, d = (y * w + x) * 3;
-    out[d] = img.data[o]; out[d + 1] = img.data[o + (img.channels > 1 ? 1 : 0)]; out[d + 2] = img.data[o + (img.channels > 1 ? 2 : 0)];
-  }
-  return encodePNG(w, h, out, 3);
-}
-
 function sheet(rows, cfg, css = cfg.dpr) {
   const CELLH = 200, GAP = 6, HEAD = 22, MARGIN = 24;
   const cells = rows.map(({ h, crops }) => {
@@ -696,7 +644,7 @@ async function selftest(pw) {
 }
 
 // ---- main ---------------------------------------------------------------------------------
-const pw = await loadPlaywright();
+const pw = await loadPlaywright() ?? die('playwright is not installed (set PLAYWRIGHT_DIR to a folder whose node_modules has it)');
 if (args.selftest) await selftest(pw);
 
 const sizes = parseSizes(args.sizes || args.size);
