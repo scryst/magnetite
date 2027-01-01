@@ -249,6 +249,10 @@ enum FluidCheck {
     /// pull in one frame.
     @MainActor
     private static func releasingKeepsThePicture() {
+        guard !displayAsleep else {
+            print("fluidcheck: the display is asleep, so coming to rest was not checked")
+            return
+        }
         let sim = FerrofluidSim()
         let floor = [Float](repeating: 0.2, count: 12)
         for _ in 0..<(60 * 2) { sim.advance(levels: floor, dt: 1.0 / 60) }
@@ -302,13 +306,18 @@ enum FluidCheck {
         require(scrub.isDriven, "the pointer cleared the gate with no clock")
     }
 
+    /// A sleeping display sends no refreshes, so a clock on it never steps.
+    private static var displayAsleep: Bool {
+        !NSScreen.screens.isEmpty && CGDisplayIsAsleep(CGMainDisplayID()) != 0
+    }
+
     /// One step per frame of the display, so no frame shows the ink unchanged and the
     /// next one jumps: against a 60 Hz screen that judder makes the liquid read as stiff
     /// and late.
     @MainActor
     private static func theClockStepsWithTheDisplay() {
-        guard !NSScreen.screens.isEmpty else {
-            print("fluidcheck: no display, so the display clock was not checked")
+        guard !NSScreen.screens.isEmpty, !displayAsleep else {
+            print("fluidcheck: no display awake, so the display clock was not checked")
             return
         }
         let sim = FerrofluidSim()
