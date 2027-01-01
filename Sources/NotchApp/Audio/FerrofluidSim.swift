@@ -27,7 +27,6 @@ final class FerrofluidSim {
         /// out and drains home without overshoot.
         var velocity: Double = 0
         var field: Double
-        var isUp: Bool
     }
 
     @ObservationIgnored private(set) var sites: [Site] = []
@@ -150,18 +149,12 @@ final class FerrofluidSim {
         if sound != hasSound { hasSound = sound }
     }
 
-    /// Read once rather than building an environment dictionary 60 times a second.
-    nonisolated static let debugLogging =
-        ProcessInfo.processInfo.environment["NOTCH_FLUID_DEBUG"] != nil
-
     /// Below this a field is treated as zero. It must be the same threshold
     /// `updateImpact` snaps at and `publishGates` settles at; with two values impact
     /// can sit in the gap between them, too small for the gate and too large to snap.
     static let settledEpsilon = 0.004
 
     nonisolated static let siteCount = 17
-    /// A lobe at this height counts as standing, for the debug log and the checks.
-    static let standingHeight = 0.08
     static let siteGate = 0.35
     static let fewestStanding = 2
     static let extraStanding = 7.0
@@ -441,8 +434,7 @@ final class FerrofluidSim {
                         band: band,
                         fan: random(-0.38...0.38),
                         height: 0,
-                        field: 0,
-                        isUp: false)
+                        field: 0)
         }
         raised = 0
         swell = 0
@@ -520,8 +512,8 @@ final class FerrofluidSim {
     /// `direction` is +1 for a skip forward, -1 for back, 0 for anything with no
     /// direction (a press, a track ending). The profile is mirrored rather than
     /// travelling: a moving front reads as a pile at the wrong end for the first
-    /// ~0.27 s, because on a flat spectrum `allowed` is 2 and `isUp` hysteresis pins
-    /// whichever two sites rose first. 0 keeps the undirected shape.
+    /// ~0.27 s, because on a flat spectrum `allowed` is 2 and whichever two sites rose
+    /// first stay up. 0 keeps the undirected shape.
     func surge(_ strength: Double = 1, direction: Double = 0) {
         // Both exits, including the held one: a surge with no clock either never decays
         // or never arrives. An idle pour can size `kick` and then retire the clock, so a
@@ -678,7 +670,6 @@ final class FerrofluidSim {
             if h < 0.003, abs(v) < 0.05 { h = 0; v = 0 }
             sites[index].height = h
             sites[index].velocity = v
-            sites[index].isUp = h > Self.standingHeight
             standing += h
         }
 
@@ -695,14 +686,6 @@ final class FerrofluidSim {
 
         let targetRaised = min(1, standing / Double(max(1, sites.count)) * 1.4)
         raised += (targetRaised - raised) * min(1, 9 * dt)
-
-        if Self.debugLogging {
-            let up = sites.filter(\.isUp).count
-            let meanField = sites.map(\.field).reduce(0, +) / Double(sites.count)
-            FileHandle.standardError.write(
-                String(format: "[fluid] up=%2d/%d meanField=%.2f swell=%.2f\n",
-                       up, sites.count, meanField, swell).data(using: .utf8)!)
-        }
     }
 }
 

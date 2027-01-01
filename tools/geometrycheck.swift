@@ -30,7 +30,7 @@ enum GeometryCheck {
             let rim = Double(i) / Double(FerrofluidSim.siteCount - 1)
             return FerrofluidSim.Site(rim: rim, band: i % 12,
                                       fan: Double((i * 7) % 13) / 13 * 2 - 1,
-                                      height: heights[i], field: 0, isUp: true)
+                                      height: heights[i], field: 0)
         }
     }
 

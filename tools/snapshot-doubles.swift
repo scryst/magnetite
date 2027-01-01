@@ -91,13 +91,12 @@ final class FerrofluidSim {
         let fan: Double
         var height: Double
         var field: Double
-        var isUp: Bool
     }
     static let siteCount = 17
     var sites: [Site] = (0..<siteCount).map { i in
         Site(rim: Double(i) / Double(siteCount - 1), band: i % 12,
              fan: Double((i * 7) % 13) / 13 * 2 - 1,
-             height: Double(i % 5) / 4, field: 0.7, isUp: true)
+             height: Double(i % 5) / 4, field: 0.7)
     }
     var frame = 0
     var isSettled = true
