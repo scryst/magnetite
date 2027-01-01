@@ -147,10 +147,8 @@ final class NotchCoordinator {
                 // Capture is gated on `anyExpanded` when the closed strip is off, and this is the
                 // only place expansion changes.
                 self.syncMiniPlayerAndCapture()
-                // The same for what an open panel needs: clicks reaching it and the seeker's poll. A
-                // hover that opens it with the pointer held still, and an auto-retract, never move the
-                // mouse, so waiting for the next move left the open panel click-through (or the closed
-                // one catching clicks) until the pointer moved.
+                // Hover opens and auto-retract happen with no mouse move, so clicks and polling
+                // sync here.
                 self.syncInteractivity()
                 self.syncExpandedPolling()
             }
@@ -164,8 +162,8 @@ final class NotchCoordinator {
                 panel.contentView = hosting
             } else {
                 // As the content view, SwiftUI lays out in the enlarged frame and the scale
-                // then doubles that offset: the notch landed off the screen's right edge.
-                // A plain view between them keeps the layout in unscaled points.
+                // then doubles that offset. A plain view between them keeps SwiftUI's layout
+                // in unscaled points.
                 let stage = NSView(frame: NSRect(origin: .zero, size: windowSize))
                 hosting.frame = stage.bounds
                 hosting.bounds = NSRect(origin: .zero, size: panelSize)
@@ -295,7 +293,6 @@ final class NotchCoordinator {
 
     /// Whether this screen has no menu-bar band, i.e. a fullscreen app covers it.
     /// Fullscreen is per display.
-    /// one monitor is not a reason to uncover the camera cutout on another.
     private func menuBarIsHidden(on screen: NSScreen?) -> Bool {
         guard let screen else { return false }
         // With "Automatically hide and show the menu bar" on, `visibleFrame.maxY` equals
@@ -317,7 +314,6 @@ final class NotchCoordinator {
 
     /// Re-evaluates every host against its own screen. Also the correction point for
     /// hosts created while the state changed, so `rebuild()` ends here too.
-    /// visible with nothing to fix it, so `rebuild()` ends here too.
     private func refreshEnvironment() {
         for host in hosts.values {
             let hide = systemHidden || menuBarIsHidden(on: host.controller.screen)

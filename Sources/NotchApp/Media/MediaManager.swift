@@ -280,9 +280,7 @@ final class MediaManager {
     /// post a notification as they apply it), so the first read goes out at once
     /// and the later ones only catch what settles afterwards, such as the
     /// position. A press is different: the player has not moved yet, so the
-    /// reads start early and keep coming. Measured with a skip in Spotify, the
-    /// old fixed schedule left a 320 ms gap straddling the change and the panel
-    /// showed the new track about 300 ms after Spotify had it.
+    /// reads start early and keep coming.
     private func refreshSoon(announced: Bool = false) {
         burst?.cancel()
         let delays = announced ? [0, 150, 350, 700] : [40, 90, 180, 320, 600]
@@ -667,9 +665,8 @@ final class MediaManager {
                     self.lyricsHold?.cancel()
                     if !self.lyricsSettled { self.lyricsSettled = true }
                 }
-                // A failed question is asked again while the song plays. Waiting for its
-                // next play left a song LRCLIB was still fetching upstream (a timeout on
-                // its first request) without lyrics until the setting was toggled.
+                // A failed question is asked again while the song plays, since LRCLIB may
+                // still be fetching it upstream.
                 attempt += 1
                 guard answer == nil, let delay = Self.lyricsRetryDelay(attempt: attempt)
                 else { return }
@@ -1053,10 +1050,7 @@ final class MediaManager {
             likeQuery &+= 1
             let query = likeQuery
             // One write at a time, in press order. Sent together, a press and
-            // the press that undoes it are two requests racing to the server,
-            // and the heart was seen filled over a track the library did not
-            // hold (three presses back to back, no gap, left it saved-then-not
-            // while the heart stayed on).
+            // the press that undoes it are two requests racing to the server.
             let earlier = likeWrite
             likeWrite = Task { @MainActor in
                 await earlier?.value

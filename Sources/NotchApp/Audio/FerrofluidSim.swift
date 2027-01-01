@@ -105,10 +105,8 @@ final class FerrofluidSim {
     /// cut off at the gate.
     nonisolated static let glowFade = 0.10
 
-    /// The halo's alpha, eased to nothing at the gate. A hard threshold made the bloom
-    /// vanish from alpha 0.19 in one frame, the largest per-frame change in the
-    /// effect; a smoothstep over the last 0.10 of the decay cuts the worst step to
-    /// 0.03 and leaves values at or above 0.24 unchanged.
+    /// The halo's alpha, eased to nothing over the last 0.10 of the decay so it does
+    /// not vanish in one frame at the gate.
     ///
     /// `nonisolated` because it is a pure function and the renderer needs it off the
     /// observation path.
@@ -133,9 +131,8 @@ final class FerrofluidSim {
     private(set) var isSettled = true
     /// True while there is sound. Gates the colour field's timeline.
     private(set) var hasSound = false
-    /// Bumped once per published step. The ink view reads it and so redraws exactly when
-    /// the picture changed; a timeline of its own at 1/60 s on a 120 Hz screen drew at
-    /// uneven 17 and 25 ms gaps and could show one step twice.
+    /// Bumped once per published step. The ink view reads it and so redraws exactly once
+    /// per step.
     private(set) var frame = 0
 
     private func publishGates() {
@@ -175,8 +172,8 @@ final class FerrofluidSim {
     /// Each band's typical one-frame rise over about a second: the second yardstick for
     /// an onset, beside `spread`. `spread` is distance from a slow average, so a section
     /// where the bass drops out and slams back in reads as one wide swing and lifts the
-    /// bar over every kick for seconds; the ink went flat on a drop. Rises alone only
-    /// count rises, so a level change between sections does not move this bar.
+    /// bar over every kick for seconds. This counts rises only, so a level change
+    /// between sections does not raise the bar.
     private var flux: [Double] = []
     /// How many typical rises a rise must be to count, against `flux`.
     static let fluxOnsetScale = 8.0
@@ -271,10 +268,8 @@ final class FerrofluidSim {
     /// still moves the ink; the tap is the expensive part, not this. The clock ends
     /// itself once nothing feeds it and the fluid is at rest.
     ///
-    /// Stepped on the display's refresh. A 16 ms sleep on the main actor ran at about
-    /// 56 Hz with gaps up to 24 ms, so against a 60 Hz screen some four frames a second
-    /// showed the ink unchanged and the next one jumped: a judder that read as a stiff,
-    /// late liquid. The levels are read in the same tick, so every step has the newest.
+    /// Stepped on the display's refresh so no frame repeats, with the levels read in the
+    /// same tick so every step has the newest.
     private func runClock() {
         guard !isDriven else { return }
         lastFrame = 0
@@ -454,10 +449,9 @@ final class FerrofluidSim {
             surge(held.strength, direction: held.direction)
         }
 
-        // An onset is a rise wider than this band's own recent swing. Every rise used to
-        // count, so ordinary level noise kicked the surface every frame and a drum hit
-        // looked like the bar around it. Measured against `spread`, a quiet passage and a
-        // loud one both stay still between hits.
+        // An onset is a rise wider than this band's own recent swing, so level noise does
+        // not kick the surface. Measured against `spread`, a quiet passage and a loud one
+        // both stay still between hits.
         // The kick is the strike itself and lasts a fraction of a beat; how long the ink
         // takes to recover is the surface's business, set by its own drain rates.
         let decay = pow(0.00002, dt)
