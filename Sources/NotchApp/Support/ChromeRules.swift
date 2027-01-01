@@ -163,13 +163,6 @@ enum ChromeRules {
         return (0.62, 0, 1)
     }
 
-    /// How far play's centre sits from the control row's centre; anything but zero is
-    /// play off the panel's centre line. Takes what flanks play, so it fails if
-    /// anything is added to one end of the row.
-    static func playOffCentre(leftOfPlay: CGFloat, rightOfPlay: CGFloat) -> CGFloat {
-        (rightOfPlay - leftOfPlay) / 2
-    }
-
     /// Air between the artwork's right edge and the first control's disc. The row is
     /// centred on the panel, so the artwork's size is solved for this.
     static func artworkClearance(panelWidth: CGFloat, margin: CGFloat, art: CGFloat,

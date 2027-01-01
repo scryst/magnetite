@@ -146,21 +146,6 @@ enum ChromeCheck {
     /// on the right margin, so symmetry is structural; what needs defending is
     /// that nothing else creeps back into the centred group.
     static func playStaysOnThePanelCentreLine() {
-        let flank = ChromeRules.slot(ChromeRules.controlDiameter)
-        require(ChromeRules.playOffCentre(leftOfPlay: flank, rightOfPlay: flank) == 0,
-                "the shipped triad puts play "
-                + "\(ChromeRules.playOffCentre(leftOfPlay: flank, rightOfPlay: flank))pt "
-                + "off the panel centre line")
-
-        // The rule must still answer non-zero for an asymmetric row, or the line
-        // above measures nothing.
-        let lopsided = ChromeRules.playOffCentre(
-            leftOfPlay: flank + ChromeRules.slot(ChromeRules.modeDiameter),
-            rightOfPlay: flank)
-        require(abs(lopsided) > 8,
-                "one more control on the left moves play \(lopsided)pt — if that is now "
-                + "negligible this whole check is measuring nothing")
-
         require(ChromeRules.controlRowWidth
                 == ChromeRules.slot(ChromeRules.controlDiameter) * 2
                 + ChromeRules.slot(ChromeRules.primaryDiameter),

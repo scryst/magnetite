@@ -741,9 +741,8 @@ private struct ExpandedPlayer: View {
 
     /// Previous, play, next, and nothing else. Play sits on the panel's centre line,
     /// which it can only do while this group is symmetric about play; three transport
-    /// controls are symmetric whatever the player answers (`ChromeRules.playOffCentre`,
-    /// asserted by chromecheck). The column begins after the sleeve and the gutter, so
-    /// the offset takes half of those back.
+    /// controls are symmetric whatever the player answers. The column begins after the
+    /// sleeve and the gutter, so the offset takes half of those back.
     private var transportTriad: some View {
         // Zero spacing plus 4 pt of padding inside each button: the hit circles touch.
         HStack(spacing: 0) {
