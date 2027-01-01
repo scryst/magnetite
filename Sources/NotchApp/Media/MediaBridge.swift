@@ -452,27 +452,31 @@ final class MediaBridge: @unchecked Sendable {
         case unanswered
     }
 
-    /// Reads the player, or gives up on it.
+    /// Reads the player, or gives up on it (see `ask`). `MediaManager.refresh()`
+    /// awaits this call, so an unbounded read would stop the poll loop.
+    func read(for source: MusicSource) async -> Read {
+        await ask(.poll(source), unanswered: { .unanswered }) { $0.readSync(for: source, on: $1) }
+    }
+
+    /// Runs one answered call on `key`'s lane, or gives up on it.
     ///
     /// The deadline is enforced here rather than on the connection because the
     /// connection's own timeout can fail to fire (see `readTimeoutTicks`). The
     /// caller is answered without the blocked call and the thread is left where
-    /// it stands. `MediaManager.refresh()` awaits this call, so an unbounded read
-    /// would stop the poll loop.
-    func read(for source: MusicSource) async -> Read {
-        let key = LaneKey.poll(source)
-        return await withCheckedContinuation { continuation in
+    /// it stands.
+    private func ask<T>(_ key: LaneKey, unanswered: @escaping @Sendable () -> T,
+                        _ body: @escaping @Sendable (MediaBridge, Lane) -> T) async -> T {
+        await withCheckedContinuation { continuation in
             let race = Race(continuation)
-            guard let lane = admit(key) else { race.resume(.unanswered); return }
+            guard let lane = admit(key) else { race.resume(unanswered()); return }
             // Not redundant with the race: the race says who answered the
             // caller, this says whether this call's block ever came back, which
             // is what justifies retiring the lane under it.
             let done = Gate()
 
             lane.queue.async { [weak self] in
-                guard let self else { race.resume(.unanswered); return }
-                let result = self.readSync(for: source, on: lane)
-                race.resume(result)
+                guard let self else { race.resume(unanswered()); return }
+                race.resume(body(self, lane))
                 self.finished(lane, key: key, late: !done.close())
             }
 
@@ -480,13 +484,13 @@ final class MediaBridge: @unchecked Sendable {
             // queued behind a wedge never starts, so would never arm a deadline
             // and its caller would wait forever.
             Self.watchdog.asyncAfter(deadline: .now() + key.deadline) { [weak self] in
-                // Lost the race: the read answered in time.
+                // Lost the race: the call answered in time.
                 guard let answer = race.claim() else { return }
-                // Retire before answering, so the caller's next poll is not
+                // Retire before answering, so the caller's next call is not
                 // dispatched onto the lane that just failed it, and only if this
                 // call's block is still in there.
                 if done.close() { self?.retire(lane, key: key) }
-                answer.resume(returning: .unanswered)
+                answer.resume(returning: unanswered())
             }
         }
     }
@@ -561,24 +565,8 @@ final class MediaBridge: @unchecked Sendable {
     ///
     /// Runs on its own lane, so a slow cover cannot block the poll queue.
     func musicArtwork() async -> ArtworkAnswer {
-        let key = LaneKey.artwork
-        return await withCheckedContinuation { continuation in
-            let race = Race(continuation)
-            guard let lane = admit(key) else { race.resume(.unanswered); return }
-            let done = Gate()
-
-            lane.queue.async { [weak self] in
-                guard let self else { race.resume(.unanswered); return }
-                let image = self.artworkSync(on: lane)
-                race.resume(image.map(ArtworkAnswer.image) ?? .noCover)
-                self.finished(lane, key: key, late: !done.close())
-            }
-
-            Self.watchdog.asyncAfter(deadline: .now() + key.deadline) { [weak self] in
-                guard let answer = race.claim() else { return }
-                if done.close() { self?.retire(lane, key: key) }
-                answer.resume(returning: .unanswered)
-            }
+        await ask(.artwork, unanswered: { .unanswered }) {
+            $0.artworkSync(on: $1).map(ArtworkAnswer.image) ?? .noCover
         }
     }
 
