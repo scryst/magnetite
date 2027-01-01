@@ -26,16 +26,9 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def log_message(self, fmt, *args):
-        # One line per request is noise; only surface what failed.
-        #
-        # `args[1]` is the status code for the three-argument request log, but
-        # this method is also the sink for `log_error`, which calls it with one
-        # argument for things like a timed-out request — and indexing [1] there
-        # raised IndexError inside the handler thread, taking the connection
-        # down with it. The length check comes first; the status test is second.
-        if len(args) > 1 and str(args[1]).startswith(("4", "5")):
-            super().log_message(fmt, *args)
-        elif len(args) <= 1:
+        # Only failures are printed. `log_error` also lands here, sometimes with one
+        # argument, so check the length before reading the status.
+        if len(args) <= 1 or str(args[1]).startswith(("4", "5")):
             super().log_message(fmt, *args)
 
 
