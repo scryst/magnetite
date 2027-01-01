@@ -815,6 +815,9 @@ enum ChromeCheck {
         require(code.contains("ChromeRules.marqueeScrolling("),
                 "MarqueeText no longer asks ChromeRules whether the title scrolls, "
                 + "so the gate it applies can drift from the one that is checked")
+        require(code.contains(".opacity(scrolls ? 0 : 1)") && code.contains("if scrolls {"),
+                "MarqueeText no longer hides the static label and shows the scroller on the "
+                + "same gate, so an overflowing title can render as nothing")
         // `marqueeScrolls` is overflow alone; the gate must reach it only
         // through `marqueeScrolling`, which also asks about Reduce Motion.
         require(!code.contains("ChromeRules.marqueeScrolls("),
