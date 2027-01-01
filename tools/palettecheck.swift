@@ -26,9 +26,8 @@ enum PaletteCheck {
     // MARK: The check's own ruler
 
     // Written from the WCAG definition rather than from ArtworkPalette: linearise
-    // each channel with the sRGB EOTF, then weight. Agreement with the app's
-    // arithmetic is asserted below; a shared implementation would validate
-    // nothing.
+    // each channel with the sRGB EOTF, then weight. A shared implementation would
+    // validate nothing.
     private static func lum(_ v: Double) -> Double {
         v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
     }
@@ -53,6 +52,18 @@ enum PaletteCheck {
         return (lum(type) + 0.05) / (lum(f) + 0.05)
     }
 
+    /// The brightest colour a palette paints into the wash, by true luminance.
+    /// The bucket pass discards greys, so a dark sleeve with one neon element has
+    /// a low mean but a bright wash; contrast keys off what is on screen.
+    private static func brightest(_ p: ArtworkPalette) -> ArtworkPalette.Peak {
+        p.colors.map { c -> ArtworkPalette.Peak in
+            let n = NSColor(c).usingColorSpace(.sRGB) ?? .black
+            return .init(r: Double(n.redComponent),
+                         g: Double(n.greenComponent),
+                         b: Double(n.blueComponent))
+        }.max { lum($0) < lum($1) } ?? .init(r: 0, g: 0, b: 0)
+    }
+
     /// Every colour a palette may legally carry: an HSB lattice pushed through
     /// the real `capped()`. The set must be the code's own; a hand-built set
     /// could prove things about colours the app never paints.
@@ -75,29 +86,18 @@ enum PaletteCheck {
 
     // MARK: Checks
 
-    /// No wash colour may emit more light than the ceiling, and `washPeak` must be
-    /// the brightest colour actually painted. The hard case is a dark sleeve with
-    /// one neon element: the bucket pass drops the greys, so the accent wins and
-    /// `spread`'s 1.18 brightness offset could exceed full brightness.
+    /// No wash colour may emit more light than the ceiling. The hard case is a
+    /// dark sleeve with one neon element: the bucket pass drops the greys, so the
+    /// accent wins and `spread`'s 1.18 brightness offset could exceed full brightness.
     private static func washCannotOutshineTheCeiling() {
         for art in [neonOnBlack, pureWhite, vividRed] {
             guard let p = ArtworkPalette.extract(from: art) else {
                 fail("a rasterisable cover produced no palette")
             }
-            require(lum(p.washPeak) <= ArtworkPalette.washLuminanceCeiling + 1e-4,
-                    "wash peak emits \(lum(p.washPeak)) against a ceiling of "
+            let peak = lum(brightest(p))
+            require(peak <= ArtworkPalette.washLuminanceCeiling + 1e-4,
+                    "wash peak emits \(peak) against a ceiling of "
                     + "\(ArtworkPalette.washLuminanceCeiling)")
-            // A peak picked by the wrong rule would let a brighter colour ship
-            // ungated beside it.
-            let brightest = p.colors.map { c -> Double in
-                let n = NSColor(c).usingColorSpace(.sRGB) ?? .black
-                return lum(.init(r: Double(n.redComponent),
-                                 g: Double(n.greenComponent),
-                                 b: Double(n.blueComponent)))
-            }.max() ?? 0
-            require(abs(brightest - lum(p.washPeak)) < 0.005,
-                    "washPeak emits \(lum(p.washPeak)) but the brightest painted "
-                    + "colour emits \(brightest) — the peak is not the peak")
         }
     }
 
@@ -126,25 +126,19 @@ enum PaletteCheck {
     /// head: a deeper scrim only darkens the field, so the top of the gradient
     /// is the worst case for the type.
     private static func typeStaysLegibleOnEveryCover() {
+        let head = ArtworkPalette.scrimAlpha()
         for (name, art) in [("neon-on-black", neonOnBlack), ("white", pureWhite),
                             ("vivid red", vividRed), ("greyscale", greyscale)] {
             guard let p = ArtworkPalette.extract(from: art) else { continue }
-            let ratio = ArtworkPalette.titleContrast(over: p.washPeak)
+            let ratio = specTitle(brightest(p), scrim: head)
             require(ratio >= 7.0,
                     "white title over \(name) is only \(String(format: "%.2f", ratio)):1")
         }
-        let head = ArtworkPalette.scrimAlpha()
         for p in reachable {
             require(specTitle(p, scrim: head) >= 7.0,
                     "white title over legal wash (\(String(format: "%.3f", p.r)), "
                     + "\(String(format: "%.3f", p.g)), \(String(format: "%.3f", p.b))) "
                     + "is only \(String(format: "%.2f", specTitle(p, scrim: head))):1")
-            // The app's ruler and the spec's must agree everywhere; if they
-            // drift, one of them is not measuring light.
-            require(abs(ArtworkPalette.titleContrast(over: p) - specTitle(p, scrim: head)) < 0.01,
-                    "titleContrast disagrees with the WCAG definition at "
-                    + "(\(String(format: "%.3f", p.r)), \(String(format: "%.3f", p.g)), "
-                    + "\(String(format: "%.3f", p.b)))")
         }
 
         // The opposing bound: the scrim that protects the type also eats the
@@ -170,7 +164,7 @@ enum PaletteCheck {
         for (name, art) in [("neon-on-black", neonOnBlack), ("white", pureWhite),
                             ("vivid red", vividRed), ("greyscale", greyscale)] {
             guard let p = ArtworkPalette.extract(from: art) else { continue }
-            let ratio = ArtworkPalette.chromeContrast(over: p.washPeak)
+            let ratio = specChrome(brightest(p), scrim: head, alpha: alpha)
             require(ratio >= 4.5,
                     "chrome type over \(name) is only \(String(format: "%.2f", ratio)):1")
         }
@@ -179,9 +173,6 @@ enum PaletteCheck {
                     "chrome type over legal wash (\(String(format: "%.3f", p.r)), "
                     + "\(String(format: "%.3f", p.g)), \(String(format: "%.3f", p.b))) "
                     + "is only \(String(format: "%.2f", specChrome(p, scrim: head, alpha: alpha))):1")
-            require(abs(ArtworkPalette.chromeContrast(over: p)
-                        - specChrome(p, scrim: head, alpha: alpha)) < 0.01,
-                    "chromeContrast disagrees with the WCAG definition")
         }
     }
 
@@ -227,11 +218,17 @@ enum PaletteCheck {
         // where the truth is 7.8:1.
         let neutral = ArtworkPalette.Peak(r: 0.46, g: 0.46, b: 0.46)
         let naive = 1.05 / (0.46 * (1 - ArtworkPalette.scrimAlpha()) + 0.05)
-        let real = ArtworkPalette.titleContrast(over: neutral)
+        let real = appTitle(over: neutral)
         require(real > naive * 1.5,
                 "linearising changed the neutral's ratio from \(String(format: "%.2f", naive)) "
                 + "to \(String(format: "%.2f", real)) — that is not what the gamma curve owes, "
-                + "so titleContrast is probably scoring encoded values again")
+                + "so relativeLuminance is probably scoring encoded values again")
+    }
+
+    /// White type over a colour under the head scrim, measured with the app's
+    /// own `relativeLuminance(of:)`, the ruler `capped()` holds the ceiling with.
+    private static func appTitle(over p: ArtworkPalette.Peak) -> Double {
+        1.05 / (ArtworkPalette.relativeLuminance(of: field(p, scrim: ArtworkPalette.scrimAlpha())) + 0.05)
     }
 
     /// Pins the order of linearise and weight, where a grey cannot tell the
@@ -246,35 +243,27 @@ enum PaletteCheck {
     /// this check working.
     private static func theRulerWeighsAfterItLinearises() {
         let magenta = ArtworkPalette.Peak(r: 1, g: 0, b: 1)
-        let ratio = ArtworkPalette.titleContrast(over: magenta)
+        let ratio = appTitle(over: magenta)
         require(abs(ratio - 5.9126) < 0.02,
                 "white over a magenta field measures \(String(format: "%.4f", ratio)):1, "
                 + "expected 5.9126:1 — the ruler is weighing before it linearises "
                 + "(the inflated ordering reports 12.67:1)")
     }
 
-    /// The no-artwork palette obeys the same rules as an extracted one: its
-    /// declared peak is its real brightest colour, and it sits under the ceiling.
+    /// The no-artwork palette obeys the same rules as an extracted one: it sits
+    /// under the ceiling.
     /// Hand-picked seeds do not pass through `capped()` on their own, so nothing
     /// else keeps the no-artwork panel from being the brightest field in the app.
     private static func theFallbackDescribesItself() {
-        let p = ArtworkPalette.fallback
-        let brightest = p.colors.map { c -> Double in
-            let n = NSColor(c).usingColorSpace(.sRGB) ?? .black
-            return lum(.init(r: Double(n.redComponent),
-                             g: Double(n.greenComponent),
-                             b: Double(n.blueComponent)))
-        }.max() ?? 0
-        require(abs(brightest - lum(p.washPeak)) < 0.005,
-                "the fallback declares a peak emitting \(lum(p.washPeak)) but its "
-                + "brightest colour emits \(String(format: "%.3f", brightest))")
-        require(lum(p.washPeak) <= ArtworkPalette.washLuminanceCeiling + 1e-4,
-                "the fallback's wash emits \(String(format: "%.3f", lum(p.washPeak))) against "
+        let peak = brightest(ArtworkPalette.fallback)
+        require(lum(peak) <= ArtworkPalette.washLuminanceCeiling + 1e-4,
+                "the fallback's wash emits \(String(format: "%.3f", lum(peak))) against "
                 + "a ceiling of \(ArtworkPalette.washLuminanceCeiling) — the one palette that "
                 + "never goes through capped() is brighter than any cover is allowed to be")
-        require(ArtworkPalette.titleContrast(over: p.washPeak) >= 7.0,
+        let ratio = specTitle(peak, scrim: ArtworkPalette.scrimAlpha())
+        require(ratio >= 7.0,
                 "white type over the fallback wash is only "
-                + "\(String(format: "%.2f", ArtworkPalette.titleContrast(over: p.washPeak))):1")
+                + "\(String(format: "%.2f", ratio)):1")
     }
 
     private static func unrasterisableArtStillReturnsNil() {

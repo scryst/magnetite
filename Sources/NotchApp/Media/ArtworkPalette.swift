@@ -9,15 +9,6 @@ struct ArtworkPalette: Equatable, Sendable {
     var colors: [Color]
     /// Mean luminance of the whole image, 0...1.
     var luminance: Double
-    /// Gamma-encoded sRGB channels of the brightest colour painted into the
-    /// wash, by true relative luminance.
-    ///
-    /// This differs from `luminance`: the bucket pass discards greys, so a dark
-    /// sleeve with one neon element has a low mean but a bright wash. Contrast
-    /// rules must key off what is on screen. Kept as channels because contrast
-    /// is not a function of any scalar; two colours with the same weighted
-    /// channel sum can emit 1.6x different light.
-    var washPeak: Peak
     /// The sleeve had no colour of its own (black-and-white art), so `colors` is the
     /// app's own lustre rather than anything taken from the cover.
     var monochrome = false
@@ -76,40 +67,6 @@ struct ArtworkPalette: Equatable, Sendable {
     /// of dozen points tall.
     static let retractedScrim = 0.62
 
-    /// White type's WCAG contrast ratio over the composited field.
-    ///
-    /// The black scrim composites per channel in gamma space, which is where
-    /// SwiftUI blends (checked to within 2/255), and each channel is linearised
-    /// before the luminance weights are applied. The order matters: the sRGB
-    /// curve is convex, so linearising the weighted sum understates the field
-    /// and inflates the ratio on saturated covers (12.67:1 reported over a
-    /// magenta field that truly offers 5.91:1). Greys agree under every order,
-    /// so a grey test point cannot catch it.
-    static func titleContrast(over peak: Peak, depth: Double = 0) -> Double {
-        1.05 / (fieldLuminance(under: peak, depth: depth) + 0.05)
-    }
-
-    /// The light the scrimmed field emits behind the type.
-    static func fieldLuminance(under peak: Peak, depth: Double = 0,
-                               expanded: Bool = true) -> Double {
-        let keep = 1 - scrimAlpha(depth: depth, expanded: expanded)
-        return relativeLuminance(of: Peak(r: peak.r * keep,
-                                          g: peak.g * keep,
-                                          b: peak.b * keep))
-    }
-
-    /// Chrome-tier type (the band clocks, the idle card) over the same field.
-    /// Translucent white composites in gamma space like everything else.
-    static func chromeContrast(over peak: Peak, depth: Double = 0) -> Double {
-        let keep = 1 - scrimAlpha(depth: depth)
-        let a = chromeTypeAlpha
-        let type = Peak(r: a + (1 - a) * peak.r * keep,
-                        g: a + (1 - a) * peak.g * keep,
-                        b: a + (1 - a) * peak.b * keep)
-        return (relativeLuminance(of: type) + 0.05)
-            / (fieldLuminance(under: peak, depth: depth) + 0.05)
-    }
-
     /// Opacity of the chrome text tier. 0.74 clears 4.5:1 over the worst legal
     /// wash (0.62 gave 3.63:1) while staying below the 0.76 of the artist line,
     /// so the type ranks still read.
@@ -117,9 +74,6 @@ struct ArtworkPalette: Equatable, Sendable {
 
     /// The no-artwork wash, run through the same `capped()` rule as every
     /// extracted palette.
-    ///
-    /// The seed colours are hand-picked; `washPeak` is computed from the capped
-    /// result, so it cannot drift from the colours.
     static let fallback: ArtworkPalette = {
         let seed: [(r: Double, g: Double, b: Double)] = [
             (0.18, 0.55, 0.62),
@@ -130,8 +84,7 @@ struct ArtworkPalette: Equatable, Sendable {
         let hsb = capped(seed.map { rgbToHSB($0.r, $0.g, $0.b) })
         return ArtworkPalette(colors: hsb.map(Self.color),
                               // Mean of the seeds, as `extract` reports it.
-                              luminance: 0.22,
-                              washPeak: Self.peak(of: hsb))
+                              luminance: 0.22)
     }()
 
     /// `nil` when the image can't be rasterised, so callers keep their previous
@@ -253,7 +206,6 @@ struct ArtworkPalette: Equatable, Sendable {
                               (h: hue, s: chroma * 0.8, b: stretched(0.05))])
             return ArtworkPalette(colors: hsb.map(Self.color),
                                   luminance: mean,
-                                  washPeak: Self.peak(of: hsb),
                                   monochrome: true,
                                   layout: layout)
         }
@@ -261,7 +213,6 @@ struct ArtworkPalette: Equatable, Sendable {
         let hsb = capped(spread(ranked))
         return ArtworkPalette(colors: hsb.map(Self.color),
                               luminance: mean,
-                              washPeak: Self.peak(of: hsb),
                               layout: layout)
     }
 
@@ -304,7 +255,8 @@ struct ArtworkPalette: Equatable, Sendable {
     }
 
     /// Relative luminance of a colour: linearise each channel, then weight.
-    /// The two steps do not commute; see `titleContrast`.
+    /// The two steps do not commute: the sRGB curve is convex, so weighting
+    /// before linearising understates saturated colours, and greys cannot show it.
     static func relativeLuminance(of p: Peak) -> Double {
         0.2126 * relativeLuminance(encoded: p.r)
             + 0.7152 * relativeLuminance(encoded: p.g)
@@ -317,12 +269,6 @@ struct ArtworkPalette: Equatable, Sendable {
         return Peak(r: Double(c.redComponent),
                     g: Double(c.greenComponent),
                     b: Double(c.blueComponent))
-    }
-
-    private static func peak(of hsb: [HSB]) -> Peak {
-        hsb.map(channels(of:))
-            .max { relativeLuminance(of: $0) < relativeLuminance(of: $1) }
-            ?? Peak(r: 0.2, g: 0.2, b: 0.2)
     }
 
     /// Pulls every colour under the luminance ceiling without changing hue.
