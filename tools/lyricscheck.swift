@@ -172,10 +172,8 @@ enum LyricsCheck {
         require(LyricsRecord.searchArtist("Aria, Beck & Cleo") == "Aria", "first credit only")
     }
 
-    /// LRCLIB's search answers with 20 records at most. Asked for "Hotel California" by
-    /// Eagles it returned 20 studio takes and none of the 421 s live one, which it
-    /// returned at once for "Hotel California - Live"; the player's title is asked
-    /// second, so a miss on the plain title no longer ends the lookup.
+    /// The search returns at most 20 records, so a plain title can crowd out the live
+    /// version; the player's whole title is asked second.
     static func aDecoratedVersionIsAskedForByItsWholeName() {
         require(LyricsRecord.searchTitles("Hotel California - Live")
                     == ["Hotel California", "Hotel California - Live"],
@@ -196,9 +194,8 @@ enum LyricsCheck {
                 "the whole-name search holds it")
     }
 
-    /// LRCLIB answers a busy server with 429, or a 503 "ServerOverloaded" on about one
-    /// request in ten. Only 200 and 404 are answers; a miss built on anything else was
-    /// kept for three days and hid a song LRCLIB has.
+    /// Only 200 and 404 are answers; a miss built on anything else (a busy LRCLIB
+    /// answers 429 or 503) would be cached and hide the song.
     static func onlyRealAnswersAreKept() {
         require(LyricsRecord.answered(status: 200) && LyricsRecord.answered(status: 404),
                 "a record and a not-found are answers")
@@ -235,9 +232,7 @@ enum LyricsCheck {
         require(!SyncedLyrics.isCredit("Music by the sea"), "a sung line that starts like a credit stays")
     }
 
-    /// 2026-10-31 LRCLIB's API answered 502 to every request all day, and with it as
-    /// the only source no song showed lyrics. A failed LRCLIB question now goes to
-    /// NetEase, and only two misses are kept as a miss.
+    /// A failed LRCLIB question goes to NetEase, and only two misses are kept as a miss.
     static func aDownLRCLIBFallsBackToNetEase() {
         let found = LyricsRecord(trackName: "T", artistName: "A", albumName: "B", duration: 138,
                                  instrumental: false, syncedLyrics: "[00:09.08]Moon")
@@ -302,10 +297,8 @@ enum LyricsCheck {
                 "the first credited artist must be on the song, accent folded")
     }
 
-    /// 2026-11-03 Shye's "Too Late" played with "Cecilia"'s words. Spotify's album edit
-    /// runs 240 s and every timed "Too Late" is 249 s, so LRCLIB missed and NetEase's
-    /// search for "Too Late Shye" offered her whole album; "Cecilia" (238 s) was the
-    /// first by her within 3 s, and nothing asked for its title.
+    /// An artist search also returns her other songs, and one can match the length, so
+    /// the title must match too.
     static func anotherSongOfTheSameLengthIsNotTheSong() {
         func song(_ id: Int, _ name: String, _ d: Double) -> NetEaseLyrics.Song {
             NetEaseLyrics.Song(id: id, record: LyricsRecord(trackName: name, artistName: "Shye",

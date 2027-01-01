@@ -1,5 +1,5 @@
 // Zero-dependency PNG codec and a tiny bitmap font, shared by the site's visual checks
-// (tools/filmcheck.mjs, tools/flickercheck.mjs). 8-bit, non-interlaced images only,
+// (tools/filmcheck.mjs, tools/flickercheck.mjs, site/test/gen-mark.mjs). 8-bit, non-interlaced images only,
 // which is what ffmpeg, Chromium and WebKit screenshots produce.
 
 import { deflateSync, inflateSync } from 'node:zlib';
@@ -72,10 +72,10 @@ export function decodePNG(buf) {
       else if (f === 1) v = x + a;
       else if (f === 2) v = x + b;
       else if (f === 3) v = x + ((a + b) >> 1);
-      else {
+      else if (f === 4) {
         const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
         v = x + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
-      }
+      } else throw new Error(`bad filter ${f} on row ${y}`);
       data[dst + i] = v & 255;
     }
   }

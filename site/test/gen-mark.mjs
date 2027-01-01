@@ -23,9 +23,9 @@
 // sitecheck.mjs re-derives the mark and holds all three consumers to it.
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { inflateSync } from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { decodePNG } from '../../tools/lib/png.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
@@ -52,60 +52,6 @@ const TOLERANCE = 0.45;
 
 /** The blur that recovers a sub-pixel edge from the pour's hard one. */
 const EDGE_SIGMA = 2;
-
-// ---------------------------------------------------------------- PNG
-
-/**
- * Enough PNG to read one 8-bit RGBA image. No dependency, because the repo has
- * none and a trace of the app's own icon is not worth acquiring one.
- */
-function decodePNG(buffer) {
-  if (buffer.readUInt32BE(0) !== 0x89504e47) throw new Error('not a PNG');
-  let at = 8;
-  let width = 0, height = 0, depth = 0, color = 0, interlace = 0;
-  const idat = [];
-  while (at < buffer.length) {
-    const length = buffer.readUInt32BE(at);
-    const type = buffer.toString('ascii', at + 4, at + 8);
-    const body = buffer.subarray(at + 8, at + 8 + length);
-    if (type === 'IHDR') {
-      width = body.readUInt32BE(0);
-      height = body.readUInt32BE(4);
-      depth = body[8]; color = body[9]; interlace = body[12];
-    } else if (type === 'IDAT') idat.push(body);
-    else if (type === 'IEND') break;
-    at += 12 + length;
-  }
-  if (depth !== 8 || color !== 6 || interlace !== 0) {
-    throw new Error(`unsupported PNG: depth ${depth} color ${color} interlace ${interlace}`);
-  }
-  const raw = inflateSync(Buffer.concat(idat));
-  const bpp = 4;
-  const stride = width * bpp;
-  const out = Buffer.alloc(height * stride);
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)];
-    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-    const row = out.subarray(y * stride, (y + 1) * stride);
-    const prior = y > 0 ? out.subarray((y - 1) * stride, y * stride) : null;
-    for (let i = 0; i < stride; i++) {
-      const a = i >= bpp ? row[i - bpp] : 0;
-      const b = prior ? prior[i] : 0;
-      const c = prior && i >= bpp ? prior[i - bpp] : 0;
-      let value = line[i];
-      if (filter === 1) value += a;
-      else if (filter === 2) value += b;
-      else if (filter === 3) value += (a + b) >> 1;
-      else if (filter === 4) {
-        const p = a + b - c;
-        const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
-        value += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
-      } else if (filter !== 0) throw new Error(`bad filter ${filter} on row ${y}`);
-      row[i] = value & 0xff;
-    }
-  }
-  return { width, height, data: out };
-}
 
 // ---------------------------------------------------------------- the field
 //
@@ -518,6 +464,7 @@ function boundingBox(curves) {
  */
 export function deriveMark() {
   const master = decodePNG(readFileSync(join(here, 'icon-1024.png')));
+  if (master.channels !== 4) throw new Error('master is not RGBA');
   if (master.width !== CANVAS || master.height !== CANVAS) {
     throw new Error(`master is ${master.width}x${master.height}, icon.html draws ${CANVAS}`);
   }

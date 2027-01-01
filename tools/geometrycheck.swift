@@ -95,19 +95,9 @@ enum GeometryCheck {
                                lateral: lateral, detail: detail, headroom: headroom)
             }
             var points: [(CGFloat, CGFloat)] = []
-            path.forEach { element in
-                let p: CGPoint?
-                switch element {
-                case .move(let to): p = to
-                case .line(let to): p = to
-                case .curve(let to, _, _): p = to
-                case .quadCurve(let to, _): p = to
-                case .closeSubpath: p = nil
-                }
-                // Left flank only, and only the part that is on screen.
-                if let p, p.x < g.core.midX, p.y >= 0, p.y <= 20 {
-                    points.append((p.y, g.core.minX - p.x))
-                }
+            // Left flank only, and only the part that is on screen.
+            for p in endpoints(path) where p.x < g.core.midX && p.y >= 0 && p.y <= 20 {
+                points.append((p.y, g.core.minX - p.x))
             }
             return points.sorted { $0.0 < $1.0 }.map { (y: $0.0, out: $0.1) }
         }
@@ -167,16 +157,7 @@ enum GeometryCheck {
                     g.displacement(at: position, lobes: lobes, swell: 1, raised: 0,
                                    lateral: lateral, detail: detail, headroom: headroom)
                 }
-                var pts: [CGPoint] = []
-                path.forEach { e in
-                    switch e {
-                    case .move(let p), .line(let p): pts.append(p)
-                    case .curve(let p, _, _): pts.append(p)
-                    case .quadCurve(let p, _): pts.append(p)
-                    case .closeSubpath: break
-                    }
-                }
-                let rim = Array(pts.prefix(Geometry.outlineSamples + 1))
+                let rim = Array(endpoints(path).prefix(Geometry.outlineSamples + 1))
                 // Measured as turn angle, not step length: on a corner arc the
                 // normal rotates about 15 degrees per sample, so a point moves
                 // 12.8 pt along a smooth arc at 40 pt of displacement. What makes
@@ -387,7 +368,14 @@ enum GeometryCheck {
     /// endpoints, not sampled trim points, so it is exact even at the capsule
     /// limit where the straight side vanishes.
     static func pillDrawnRadius(_ shape: NotchShape, width: CGFloat, height: CGFloat) -> CGFloat {
-        let path = shape.path(in: CGRect(x: 0, y: 0, width: width, height: height))
+        let ends = endpoints(shape.path(in: CGRect(x: 0, y: 0, width: width, height: height)))
+        guard let maxY = ends.map(\.y).max() else { return .nan }
+        let bottom = ends.filter { abs($0.y - maxY) < 0.01 }.map(\.x)
+        return bottom.min() ?? .nan
+    }
+
+    /// The path's element endpoints, in order.
+    static func endpoints(_ path: Path) -> [CGPoint] {
         var ends: [CGPoint] = []
         path.forEach { element in
             switch element {
@@ -396,9 +384,7 @@ enum GeometryCheck {
             case .closeSubpath: break
             }
         }
-        guard let maxY = ends.map(\.y).max() else { return .nan }
-        let bottom = ends.filter { abs($0.y - maxY) < 0.01 }.map(\.x)
-        return bottom.min() ?? .nan
+        return ends
     }
 
     /// Points along a shape's real path, by arc length.

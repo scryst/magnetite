@@ -147,6 +147,7 @@ for (const [name, what, file, from, to] of MUTATIONS) {
     cpSync(join(repo, 'install.sh'), join(root, 'install.sh'));
     cpSync(join(repo, 'Sources/NotchApp/App/MagnetiteMark.swift'), join(root, 'Sources/NotchApp/App/MagnetiteMark.swift'));
     cpSync(join(repo, 'tools/notchtake.swift'), join(root, 'tools/notchtake.swift'));
+    cpSync(join(repo, 'tools/lib/png.mjs'), join(root, 'tools/lib/png.mjs'));
     const path = join(root, file);
     const text = readFileSync(path, 'utf8');
     if (!text.includes(from)) { results.push(`FAIL ${name}: "${what}" no longer applies (target text not in ${file})`); continue; }

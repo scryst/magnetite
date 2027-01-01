@@ -19,7 +19,6 @@ enum FluidCheck {
         theInkAnswersThePointer()
         aScrubPullsHarderThanAHover()
         theSwellTrailsTheCursor()
-        aFinishedScrubReleasesTheInk()
         theGlowNeverSwitchesOnOrOff()
         realMusicDoesNotSaturateIt()
         realMusicIsChoreographed()
@@ -38,11 +37,11 @@ enum FluidCheck {
     }
 
     /// The beat coming back after a breakdown is the loudest moment of a song, and the
-    /// ink went flat on it (defsharp, "common courtesy", 1:55). The bass held as a wall,
-    /// dropped out for two seconds and slammed back; measured as distance from a slow
-    /// average, that read as one huge swing, and the bar it set hid every kick after the
-    /// drop for seconds. Here the wall pumps 0.15 on each beat, as kicks on a held bass
-    /// do, and most beats after the drop must still strike.
+    /// ink must strike on it. A bass held as a wall that drops out for two seconds and
+    /// slams back, measured as distance from a slow average, reads as one huge swing, and
+    /// the bar it sets hides every kick after the drop for seconds. Here the wall pumps
+    /// 0.15 on each beat, as kicks on a held bass do, and most beats after the drop must
+    /// still strike.
     @MainActor
     private static func kicksStillLandAfterADrop() {
         let sim = FerrofluidSim()
@@ -57,7 +56,7 @@ enum FluidCheck {
             frame += 1
             return sim.impact - before > 0.2
         }
-        // A beat every 22 frames (164 BPM, the song's double time): three frames of dip,
+        // A beat every 22 frames (164 BPM): three frames of dip,
         // and the strike is the climb back to the wall.
         func play(seconds: Double, bass: Float) -> (beats: Int, struck: Int) {
             var beats = 0, struck = 0, sinceDip = 99
@@ -304,9 +303,8 @@ enum FluidCheck {
     }
 
     /// One step per frame of the display, so no frame shows the ink unchanged and the
-    /// next one jumps. A 16 ms sleep on the main actor ran at about 56 Hz with gaps up to
-    /// 24 ms; against a 60 Hz screen that was the judder that made the liquid read as
-    /// stiff and late.
+    /// next one jumps: against a 60 Hz screen that judder makes the liquid read as stiff
+    /// and late.
     @MainActor
     private static func theClockStepsWithTheDisplay() {
         guard !NSScreen.screens.isEmpty else {
@@ -472,11 +470,10 @@ enum FluidCheck {
                 "a held surge lost its direction through pendingSurge (\(lo) vs \(hi))")
     }
 
-    /// Every band is its own slice of the spectrum. With log spacing, bands 0 and
-    /// 1 shared a bin, so two sites on the left run rose in lockstep: a
-    /// same-height spike comb produced by the analyser, which PRODUCT.md rules
-    /// out. The other checks feed the sim constructed levels and never ask where
-    /// a real level comes from.
+    /// Every band is its own slice of the spectrum. Two bands that share a bin
+    /// rise in lockstep: a same-height spike comb produced by the analyser, which
+    /// PRODUCT.md rules out. The other checks feed the sim constructed levels and
+    /// never ask where a real level comes from.
     ///
     /// Asserted as a partition (strictly increasing, gapless, non-empty, in
     /// range) rather than against a table of edges, which would copy the
@@ -505,6 +502,20 @@ enum FluidCheck {
                 "the partition covers \(edges.first!.0)..<\(edges.last!.1) of 1..<\(half)")
     }
 
+    /// The real capture the music checks replay, 12 band levels a frame at 30 Hz.
+    private static func capturedLevels() -> [[Float]] {
+        let path = "Resources/real-levels.txt"
+        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
+            require(false, "cannot read \(path) — run check.sh from the repo root")
+            return []
+        }
+        let frames: [[Float]] = text.split(separator: "\n").map {
+            $0.split(separator: " ").compactMap { Float($0) }
+        }.filter { $0.count == 12 }
+        require(frames.count > 200, "the capture has only \(frames.count) frames")
+        return frames
+    }
+
     /// The fluid stays in its working range on real music, not just on synthetic
     /// spectra. The other checks use constructed levels and miss sustained music,
     /// where bands neither hold still nor spike cleanly.
@@ -517,16 +528,7 @@ enum FluidCheck {
     /// 0.95, no frame is a wall, and three crowns stand at once 94% of the time.
     @MainActor
     private static func realMusicDoesNotSaturateIt() {
-        let path = "Resources/real-levels.txt"
-        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
-            require(false, "cannot read \(path) — run check.sh from the repo root")
-            return
-        }
-        let frames: [[Float]] = text.split(separator: "\n").map {
-            $0.split(separator: " ").compactMap { Float($0) }
-        }.filter { $0.count == 12 }
-        require(frames.count > 200, "the capture has only \(frames.count) frames")
-
+        let frames = capturedLevels()
         let sim = FerrofluidSim()
         var swells: [Double] = [], heights: [[Double]] = []
         var last = frames[0]
@@ -560,22 +562,15 @@ enum FluidCheck {
                 "real music never raised three crowns at once")
     }
 
-    /// Each hit is its own move and quiet passages stay calm (2026-10-28: keep
-    /// 0.1.8's tight choreography). On the capture, replayed with fixed offsets: a few
-    /// crowns stand at once (6.6 on average here, 7.1 with no gate under small hits, 7.7
-    /// with no limit on how many stand), the lobes travel 1.4 of a full height per
-    /// frame across the rim (2.0 for a follower that overshoots its target), and once
-    /// the music drops to a third the tallest lobe stands 0.08 as tall as before (0.17
-    /// or more when quiet passages are not scaled down).
+    /// Each hit is its own move and quiet passages stay calm. On the capture, replayed
+    /// with fixed offsets: a few crowns stand at once (6.6 on average here, 7.1 with no
+    /// gate under small hits, 7.7 with no limit on how many stand), the lobes travel 1.4
+    /// of a full height per frame across the rim (2.0 for a follower that overshoots its
+    /// target), and once the music drops to a third the tallest lobe stands 0.08 as tall
+    /// as before (0.17 or more when quiet passages are not scaled down).
     @MainActor
     private static func realMusicIsChoreographed() {
-        guard let text = try? String(contentsOfFile: "Resources/real-levels.txt", encoding: .utf8) else {
-            require(false, "cannot read Resources/real-levels.txt — run check.sh from the repo root")
-            return
-        }
-        let frames: [[Float]] = text.split(separator: "\n").map {
-            $0.split(separator: " ").compactMap { Float($0) }
-        }.filter { $0.count == 12 }
+        let frames = capturedLevels()
         let sim = FerrofluidSim()
         sim.random = seeded(1)
         var last = frames[0], previous = [Double]()
@@ -613,8 +608,8 @@ enum FluidCheck {
 
     /// The ink must feel responsive: a hit brings the crown and the body to nine tenths
     /// of their peak within seven frames, about 115 ms, or the motion reads as sluggish
-    /// however smooth it is (2026-10-28, of a follower that took 130 ms to peak on
-    /// real music and held a big hit for 230 ms). Measured from the frame the hit lands,
+    /// however smooth it is (a follower that took 130 ms to peak on real music and held
+    /// a big hit for 230 ms read that way). Measured from the frame the hit lands,
     /// on one strong bass hit out of a steady floor, the slowest case.
     @MainActor
     private static func aHitPeaksQuickly() {
@@ -696,30 +691,19 @@ enum FluidCheck {
     /// Coming back from a pause must not hit the fluid harder than the music
     /// does. Both inputs measure change against a remembered past, and silence
     /// poisons that memory: `rise` is measured from levels decayed to zero, and
-    /// `delta` is divided by a `spread` that stopped adapting once the settled
-    /// early return stopped calling `deviation`. A resume then read as a
-    /// full-scale event (swell 0.973, peak 0.997 against a loudest music frame of
-    /// 0.879), the saturation wall reached by the analyser rather than the music.
+    /// `delta` is divided by a `spread` that does not adapt through silence. A
+    /// resume can then read as a full-scale event, the saturation wall reached by
+    /// the analyser rather than the music.
     ///
     /// Both assertions are relative to the same capture rather than to a tuned
     /// constant: a resume may move the fluid exactly as much as the music does.
     @MainActor
     private static func resumingIsNotAnEvent() {
-        let path = "Resources/real-levels.txt"
-        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
-            require(false, "cannot read \(path) — run check.sh from the repo root")
-            return
-        }
-        let music: [[Float]] = text.split(separator: "\n").map {
-            $0.split(separator: " ").compactMap { Float($0) }
-        }.filter { $0.count == 12 }
-        require(music.count > 200, "the capture has only \(music.count) frames")
+        let music = capturedLevels()
         let silence = [Float](repeating: 0, count: 12)
 
         // Site height rises at 32 rad/s, so eight frames at 60 Hz is over four time
-        // constants: past that the surface answers the music, not the resume. Twelve
-        // reached the capture's own drum at frame 11, which moves the ink as much on a
-        // cold start.
+        // constants: past that the surface answers the music, not the resume.
         let window = 8
         let sim = FerrofluidSim()
         var musicSwell = 0.0, musicMove = 0.0
@@ -779,10 +763,6 @@ enum FluidCheck {
     /// The halo must never appear or vanish in one frame. `glowGate` is a hard
     /// threshold, so without the ease the bloom would switch on and off at alpha
     /// 0.1868, the largest per-frame change in the effect.
-    ///
-    /// A fixed frame count is the house style here. `updateImpact` and
-    /// `publishGates` now share `settledEpsilon`, so impact no longer freezes
-    /// between two different thresholds and a step-until-zero loop cannot hang.
     @MainActor
     private static func theGlowNeverSwitchesOnOrOff() {
         let sim = FerrofluidSim()
@@ -809,33 +789,6 @@ enum FluidCheck {
                 "the ease moved the halo's peak")
         require(FerrofluidSim.glowAlpha(light: 1, openness: 0) == 0,
                 "the halo survives a retracted panel")
-    }
-
-    /// Letting go of the scrub must release the ink. The scrub is the only thing
-    /// that sets the pointer, so anything other than a release on `onEnded` pins
-    /// the swell up for the session and `isSettled` never returns, leaving the
-    /// renderer running.
-    @MainActor
-    private static func aFinishedScrubReleasesTheInk() {
-        let sim = FerrofluidSim()
-        let silence = [Float](repeating: 0, count: 12)
-        sim.setPointer(rim: 0.6, strength: 1.5)
-        for _ in 0..<30 { sim.advance(levels: silence, dt: 1.0 / 60) }
-        require(sim.pointerPull > 0.5, "the scrub never pulled")
-
-        // Re-arming at normal strength and waiting for a mouse move to clear it
-        // can never release on its own now.
-        sim.setPointer(rim: 0.6)
-        for _ in 0..<(60 * 3) { sim.advance(levels: silence, dt: 1.0 / 60) }
-        require(sim.pointerPull > 0.5 && !sim.isSettled,
-                "re-arming the magnet released on its own — this test proves nothing")
-
-        sim.setPointer(rim: nil)                       // what onEnded must do
-        for _ in 0..<(60 * 3) { sim.advance(levels: silence, dt: 1.0 / 60) }
-        require(sim.pointerPull == 0,
-                "a finished scrub left the ink pulled (\(sim.pointerPull))")
-        require(sim.isSettled,
-                "a finished scrub left the renderer running forever")
     }
 
     /// The swell is dragged by the cursor, not pinned to it. Assigning
@@ -868,7 +821,8 @@ enum FluidCheck {
 
     /// The pointer is a magnet that must work in silence, so its pull is
     /// integrated before `advance()`'s settled early return, and its arrival
-    /// wakes a renderer gated on `isSettled`.
+    /// wakes a renderer gated on `isSettled`. Its release must bring the pull to
+    /// zero: an unreleased pointer keeps the renderer running.
     @MainActor
     private static func theInkAnswersThePointer() {
         let sim = FerrofluidSim()

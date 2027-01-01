@@ -49,12 +49,6 @@ final class NotchCoordinator {
     private var clickAway: Any?
     private let gestures = NotchGestures()
 
-    /// Room around the expanded panel for its shadow to fall into. It must exceed where
-    /// the shadow's ink ends or the window edge cuts the bloom into a hard line: the
-    /// shadow (radius 28, y 14, black 0.5) holds at least 1/255 out to 57.5 pt beside
-    /// and 70 pt below the panel. Width covers both sides; height is all below, since
-    /// the panel hangs from the screen's top edge.
-    private static let margin = CGSize(width: 128, height: 78)
     /// Site films only: `NOTCH_FILM_SCALE=2` draws the whole window at that many times
     /// its size, re-rendered rather than enlarged, so a 2x capture of it is as sharp as
     /// a 4x display would be. Layout, hit regions and the sim stay in unscaled points;
@@ -116,9 +110,7 @@ final class NotchCoordinator {
             }
 
             let controller = NotchController(screen: screen)
-            let panelSize = CGSize(
-                width: NotchController.maxExpandedSize.width + Self.margin.width,
-                height: NotchController.maxExpandedSize.height + Self.margin.height)
+            let panelSize = ChromeRules.windowSize
             let windowSize = CGSize(width: panelSize.width * Self.filmScale,
                                     height: panelSize.height * Self.filmScale)
             let frame = NSRect(x: screen.frame.midX - windowSize.width / 2,

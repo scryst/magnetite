@@ -283,8 +283,7 @@ enum MediaCheck {
                 "modes outlived the track")
     }
 
-    /// `refreshFailed` used to look for "invalid_grant" in the menu message, which never contains it, so a revoked
-    /// grant looked connected forever. The refusal now carries the OAuth code.
+    /// A revoked grant is read from the refusal's OAuth code, because the menu message never contains it.
     static func aRevokedGrantIsDetected() {
         require(SpotifyWeb.isRevoked(SpotifyWeb.TokenRefusal(code: "invalid_grant", message: SpotifyWeb.tokenFailureMessage("invalid_grant"))), "invalid_grant must read as revoked")
         require(SpotifyWeb.TokenRefusal(code: "invalid_grant", message: SpotifyWeb.tokenFailureMessage("invalid_grant")).localizedDescription == SpotifyWeb.tokenFailureMessage("invalid_grant"),
@@ -352,7 +351,7 @@ enum MediaCheck {
     ///
     /// Tested through the pure rule for the same reason as the check above.
     static func aPauseAsksWhatTheTogglesCanStillDo() {
-        // The transition that was missed, in both directions.
+        // Both directions.
         require(MediaManager.shouldAskPlayback(source: .spotify, connected: true,
                                                playing: false, askedPlaying: true),
                 "pausing did not re-ask, so a refused write stays behind a bright button")
@@ -392,8 +391,8 @@ enum MediaCheck {
     }
 
     /// Music hands a cover back as an NSImage, as raw bytes, or as an Apple Event
-    /// descriptor (art set by a script). 0.1.10 trusted the NSImage declaration
-    /// and aborted in `tiffRepresentation` on the descriptor.
+    /// descriptor (art set by a script). The declared NSImage type cannot be
+    /// trusted: calling `tiffRepresentation` on a descriptor aborts.
     static func aCoverArrivesInAnyShapeTheBridgeHands() {
         let image = NSImage(size: NSSize(width: 4, height: 4), flipped: false) { rect in
             NSColor.red.setFill(); rect.fill(); return true
@@ -761,8 +760,7 @@ enum MediaCheck {
     }
 
     /// A lyrics lookup that could not be answered is asked again while the song
-    /// plays. LRCLIB times out on a song it is still fetching upstream, and a fresh
-    /// install showed no lyrics for it until the setting was toggled.
+    /// plays. LRCLIB times out on a song it is still fetching upstream.
     static func aFailedLyricsLookupIsAskedAgain() {
         require(MediaManager.lyricsRetryDelay(attempt: 1) != nil,
                 "a lyrics lookup that timed out was never asked again, so the song "

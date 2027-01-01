@@ -81,6 +81,14 @@ enum ChromeRules {
 
     static let panelWidth: CGFloat = 372
     static let margin: CGFloat = 16
+    /// The app's window, sized once for the largest panel and never resized. The 40 is
+    /// the tallest menu-bar band it has to work under; the band is hardware. The 128 x 78
+    /// is room for the shadow, which must exceed where its ink ends or the window edge
+    /// cuts the bloom into a hard line: the shadow (radius 28, y 14, black 0.5) holds at
+    /// least 1/255 out to 57.5 pt beside and 70 pt below the panel. Width covers both
+    /// sides; height is all below, since the panel hangs from the screen's top edge.
+    static let windowSize = CGSize(width: panelWidth + 128,
+                                   height: 40 + expandedBody + lyricsBody + 78)
     /// The control row, in the pieces `Grid` reads.
     static let modeDiameter: CGFloat = 22
     static let controlDiameter: CGFloat = 26

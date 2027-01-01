@@ -74,11 +74,6 @@ final class NotchController {
     /// top, because the shape grows out of the notch. It is the sum of what the body
     /// lays out, since a shorter value makes SwiftUI squeeze the content.
     static let expandedBodyHeight = ChromeRules.expandedBody
-    /// The window is sized from this once and never resized, so it covers the largest
-    /// panel plus the shadow's margin. The 40 is the tallest menu-bar band it has to
-    /// work under; the band is hardware.
-    static let maxExpandedSize = CGSize(width: ChromeRules.panelWidth,
-                                        height: 40 + expandedBodyHeight + ChromeRules.lyricsBody)
 
     var expandedSize: CGSize {
         let band = collapsedSize.height

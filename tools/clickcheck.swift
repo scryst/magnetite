@@ -20,14 +20,13 @@
         }
     }
 
-    /// The open panel hosted the way the app hosts it: the app's window size (the largest
-    /// panel plus `NotchCoordinator.margin`), transparent and far off every display.
+    /// The open panel hosted the way the app hosts it: the app's window size, transparent
+    /// and far off every display.
     /// SwiftUI ignores events in a window that was never ordered in, so this one is, but
     /// nobody can see it or click it.
     static func host(_ controller: NotchController, _ media: MediaManager,
                      region: (() -> CGSize)?) -> (NSWindow, CGSize) {
-        let size = CGSize(width: ChromeRules.panelWidth + 128,
-                          height: 40 + ChromeRules.expandedBody + ChromeRules.lyricsBody + 78)
+        let size = ChromeRules.windowSize
         let view = NotchHostingView(rootView: NotchRootView(controller: controller, media: media,
                                                             fluid: FerrofluidSim()))
         // With no region the whole window takes clicks: the baseline of what each point

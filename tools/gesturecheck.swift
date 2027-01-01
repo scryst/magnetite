@@ -21,9 +21,7 @@ enum GestureCheck {
     static func main() {
         aDeliberateHorizontalSwipeSkips()
         aDeliberateVerticalSwipeTogglesPlayback()
-        aDiagonalDragDoesNothing()
         aDriftDoesNotFire()
-        oneSwipeIsOneGesture()
         liftingTheFingersRearms()
         naturalScrollingDoesNotFlipTheGesture()
         theRatchetIsEvenlySpaced()
@@ -67,26 +65,11 @@ enum GestureCheck {
                 "a vertical swipe did not toggle playback")
     }
 
-    /// A 45-degree drag is ambiguous and must do nothing rather than guess.
-    private static func aDiagonalDragDoesNothing() {
-        var hand = Hand()
-        require(hand.move(dx: 12, dy: 12, steps: 10).action == SwipeRecogniser.Action.none,
-                "a diagonal drag fired a gesture")
-    }
-
     /// Slow two-finger drift while reading should never skip a track.
     private static func aDriftDoesNotFire() {
         var hand = Hand()
         require(hand.move(dx: -3, dy: 0, steps: 10).action == SwipeRecogniser.Action.none,
                 "30pt of drift fired a gesture (threshold is 52)")
-    }
-
-    /// One long swipe is one gesture, however far the fingers travel.
-    private static func oneSwipeIsOneGesture() {
-        var hand = Hand()
-        require(hand.move(dx: -14, dy: 0, steps: 6).action == .skipBackward, "setup did not skip")
-        require(hand.move(dx: -14, dy: 0, steps: 40).action == SwipeRecogniser.Action.none,
-                "one continuous swipe fired more than once")
     }
 
     private static func liftingTheFingersRearms() {

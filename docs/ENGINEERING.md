@@ -72,8 +72,7 @@ gives its options):
 | --- | --- |
 | `tools/snapshot` | Renders the real panel views to PNG without a live player |
 | `tools/notchruler` | Prints the notch metrics macOS reports for each display |
-| `tools/notchrec`, `tools/notchtake` | Film the running app alone for the site's film |
-| `tools/gesturetake` | Films one gesture loop for the site's journey |
+| `tools/notchrec`, `tools/notchtake` | Film the running app alone for the site's film and its gesture loops |
 | `tools/fluidfilm` | Films the ink off screen from real audio through the shipping analyser |
 | `tools/filmcheck.mjs` | Finds jumps in a site film (`./check.sh` runs it on every shipped film) |
 | `tools/filmocr.swift` | Prints the text macOS reads in each frame, to catch private text in a film |

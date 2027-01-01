@@ -13,7 +13,11 @@
 // pointer is put back where it was afterwards. Each event's time, relative to the
 // film's first frame, is printed so the song can be laid under the picture.
 //
-// usage: notchtake OUT.mov   (notchrec built next to this file; Spotify already playing)
+// Given a gesture, it films one 7 s loop for the site's journey instead: the pointer is
+// drawn (NOTCHREC_CURSOR=1) and there is no sound, so the loop shown beside "Hover",
+// "Drag" or "Swipe" is that gesture.
+//
+// usage: notchtake [hover|drag|swipe] OUT.mov   (notchrec built next to this file; Spotify already playing)
 import AppKit
 import CoreGraphics
 
@@ -21,7 +25,7 @@ let notchX: CGFloat = 756
 // The open panel's drawn shell, in points from the display's top-left, with the
 // lyrics stage (ChromeRules.lyricsBody, 76 pt) under the controls.
 let panelMinX: CGFloat = 570, panelWidth: CGFloat = 372, seekY: CGFloat = 162 + 76
-let film = (x: 556, y: 0, w: 400, h: 256, seconds: 50.0)
+let film = (x: 556, y: 0, w: 400, h: 256)
 
 var t0 = 0.0
 func now() -> Double { Date().timeIntervalSince1970 }
@@ -64,21 +68,36 @@ func swipe(dx total: Double, over d: Double) {
 }
 func seekPoint(_ f: CGFloat) -> CGPoint { CGPoint(x: panelMinX + panelWidth * f, y: seekY) }
 
-guard CommandLine.arguments.count == 2 else {
-    FileHandle.standardError.write(Data("usage: notchtake OUT.mov\n".utf8)); exit(1)
+let args = CommandLine.arguments
+guard args.count == 2 || (args.count == 3 && ["hover", "drag", "swipe"].contains(args[1])) else {
+    FileHandle.standardError.write(Data("usage: notchtake [hover|drag|swipe] OUT.mov\n".utf8)); exit(1)
 }
+let mode = args.count == 3 ? args[1] : "film"
 let home = CGEvent(source: nil)?.location ?? CGPoint(x: notchX, y: 500)
-let rest = CGPoint(x: notchX, y: 420), top = CGPoint(x: notchX, y: 14), middle = CGPoint(x: notchX, y: 80)
-// The film opens and loops on the open panel, so its poster is a frame of it.
+let top = CGPoint(x: notchX, y: 14)
+// A gesture's pointer rests below the film's frame: the open panel fills the frame, so
+// the pointer comes in from under it and leaves the same way, and the panel folds once
+// it has gone.
+let (rest, middle) = mode == "film"
+    ? (CGPoint(x: notchX, y: 420), CGPoint(x: notchX, y: 80))
+    : (CGPoint(x: notchX + 70, y: 320), CGPoint(x: notchX + 40, y: 90))
 move(to: rest)
-glide(from: rest, to: top, over: 0.45)
-usleep(1_500_000)
+if mode == "film" {
+    // The film opens and loops on the open panel, so its poster is a frame of it.
+    glide(from: rest, to: top, over: 0.45)
+    usleep(1_500_000)
+} else {
+    if mode != "hover" { glide(from: rest, to: top, over: 0.45); glide(from: top, to: middle, over: 0.4) }
+    usleep(1_200_000)
+    setenv("NOTCHREC_CURSOR", "1", 1)
+}
 
 let rec = Process()
-rec.executableURL = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+rec.executableURL = URL(fileURLWithPath: args[0]).deletingLastPathComponent()
     .appendingPathComponent("notchrec")
-rec.arguments = [CommandLine.arguments[1], "\(film.seconds)", "\(film.x)", "\(film.y)", "\(film.w)", "\(film.h)",
-                 "com.spotify.client"]
+rec.arguments = [args[args.count - 1], mode == "film" ? "50.0" : "7.0",
+                 "\(film.x)", "\(film.y)", "\(film.w)", "\(film.h)"]
+    + (mode == "film" ? ["com.spotify.client"] : [])
 let pipe = Pipe()
 rec.standardOutput = pipe
 try rec.run()
@@ -102,17 +121,35 @@ func seek(at t: Double, to f: CGFloat) {
 }
 func skip(at t: Double) { wait(until: t); mark("swipe"); swipe(dx: -120, over: 0.22); mark("swipe-end") }
 
-glide(from: top, to: middle, over: 0.5)
-// Pop rolls from 0:42 through its chorus.
-skip(at: 7.0)                      // Pop -> Sunsetz
-seek(at: 8.4, to: 0.355)           // "Sunsets / I wanna hear your voice"
-skip(at: 19.5)                     // Sunsetz -> Art Deco
-seek(at: 20.9, to: 0.32)           // "Young thing on the downtown scene"
-wait(until: 31.5); mark("leave"); glide(from: middle, to: rest, over: 0.4)
-wait(until: 35.0); mark("hover"); glide(from: rest, to: top, over: 0.45)
-glide(from: top, to: middle, over: 0.5)
-skip(at: 37.5)                     // Art Deco -> Hush
-seek(at: 38.9, to: 0.165)          // "(Every night) got you running in circles"
+switch mode {
+case "hover":
+    // In, open, a beat, out, and the panel folds while the pointer waits where it began.
+    wait(until: 1.0); mark("in"); glide(from: rest, to: top, over: 0.5)
+    glide(from: top, to: middle, over: 0.35)
+    wait(until: 3.0); mark("out"); glide(from: middle, to: rest, over: 0.45)
+case "drag":
+    wait(until: 1.0); glide(from: middle, to: seekPoint(0.2), over: 0.45)
+    wait(until: 1.6); mark("press")
+    post(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: seekPoint(0.2), mouseButton: .left))
+    glide(from: seekPoint(0.2), to: seekPoint(0.62), over: 1.2, dragging: true)
+    wait(until: 3.0); mark("release")
+    post(CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: seekPoint(0.62), mouseButton: .left))
+    wait(until: 3.3); glide(from: seekPoint(0.62), to: middle, over: 0.5)
+case "swipe":
+    wait(until: 1.5); mark("swipe"); swipe(dx: -120, over: 0.22); mark("swipe-end")
+default:
+    glide(from: top, to: middle, over: 0.5)
+    // Pop rolls from 0:42 through its chorus.
+    skip(at: 7.0)                      // Pop -> Sunsetz
+    seek(at: 8.4, to: 0.355)           // "Sunsets / I wanna hear your voice"
+    skip(at: 19.5)                     // Sunsetz -> Art Deco
+    seek(at: 20.9, to: 0.32)           // "Young thing on the downtown scene"
+    wait(until: 31.5); mark("leave"); glide(from: middle, to: rest, over: 0.4)
+    wait(until: 35.0); mark("hover"); glide(from: rest, to: top, over: 0.45)
+    glide(from: top, to: middle, over: 0.5)
+    skip(at: 37.5)                     // Art Deco -> Hush
+    seek(at: 38.9, to: 0.165)          // "(Every night) got you running in circles"
+}
 rec.waitUntilExit()
 mark("done \(rec.terminationStatus)")
 move(to: home)

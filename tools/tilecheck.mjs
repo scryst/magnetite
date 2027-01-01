@@ -13,49 +13,18 @@
 // journey. Any 16 px block that differs between the two at the same scroll point is a tile the
 // capped Chrome did not draw. Exit 1 on any. The 24 MB default is low enough to expose
 // over-heavy layers that 64 MB hides.
-import { createServer } from 'node:http';
-import { existsSync, statSync, createReadStream, mkdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, resolve, extname, normalize, sep } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodePNG } from './lib/png.mjs';
+import { loadPlaywright, serve } from './lib/serve.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const MB = +arg('mb', 24), OUT = arg('out', '');
 
-const require = createRequire(import.meta.url);
-const pw = (() => {
-  // Set PLAYWRIGHT_DIR to any folder with playwright installed.
-  for (const r of [process.env.PLAYWRIGHT_DIR, process.cwd(), HERE].filter(Boolean)) {
-    try { return require(require.resolve('playwright', { paths: [r] })); } catch { /* next */ }
-  }
-  console.error('tilecheck: playwright is not installed (set PLAYWRIGHT_DIR)'); process.exit(2);
-})();
-
-// A static server with Range, so the film can be seeked.
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png',
-  '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
-function serve(root) {
-  const base = resolve(root);
-  const server = createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (p.endsWith('/')) p += 'index.html';
-    const file = normalize(join(base, p));
-    if ((file !== base && !file.startsWith(base + sep)) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); return res.end(); }
-    const size = statSync(file).size, head = { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'accept-ranges': 'bytes' };
-    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-    if (range && (range[1] || range[2])) {
-      const start = range[1] ? +range[1] : Math.max(0, size - +range[2]);
-      const end = range[1] && range[2] ? Math.min(+range[2], size - 1) : size - 1;
-      res.writeHead(206, { ...head, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': end - start + 1 });
-      return createReadStream(file, { start, end }).pipe(res);
-    }
-    res.writeHead(200, { ...head, 'content-length': size });
-    createReadStream(file).pipe(res);
-  });
-  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}/` })));
-}
+const pw = await loadPlaywright();
+if (!pw) { console.error('tilecheck: playwright is not installed (set PLAYWRIGHT_DIR)'); process.exit(2); }
 
 const freeze = () => {
   const T = 5000; performance.now = () => T;
