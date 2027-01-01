@@ -562,8 +562,6 @@ struct NotchRootView: View {
                                shownPosition: shownPosition,
                                scrubbing: scrubbing,
                                band: band,
-                               notchWidth: controller.notchSize.width,
-                               panelWidth: size.width,
                                glass: glass,
                                fluid: fluid,
                                showsLyrics: controller.hasLyrics)
@@ -637,10 +635,6 @@ private struct ExpandedPlayer: View {
     /// Whether a scrub is in flight: the one time `shownPosition` outranks the live clock.
     var scrubbing: Bool
     var band: CGFloat
-    /// Measured width of the cutout (`tools/notchruler`); the band row reserves exactly
-    /// this span so nothing drifts under the camera.
-    var notchWidth: CGFloat
-    var panelWidth: CGFloat
     /// Shared with `CollapsedActivity` so the artwork morphs between its two sizes
     /// instead of crossfading.
     var glass: Namespace.ID
