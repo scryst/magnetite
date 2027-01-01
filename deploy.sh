@@ -134,8 +134,7 @@ git worktree add --detach --quiet "$VERIFY" "$REF"
 (
   cd "$VERIFY"
   node site/test/sitecheck.mjs
-  # A film that jumps or flashes passed every still check: 0.1.13's demo had the
-  # liquid jumping 37 times and shipped (10-29, "recording spazzing out").
+  # sitecheck reads files, not motion; filmcheck finds jumps and flashes.
   for film in site/media/*.mp4; do
     node tools/filmcheck.mjs "$film" --out=.filmcheck >/dev/null ||
       { echo "deploy: $film fails filmcheck; run it by hand to see the jumps" >&2; exit 1; }
@@ -152,7 +151,7 @@ echo "==> staged $(find "$STAGE" -type f | wc -l | tr -d ' ') public files"
 # Pages serves every file with max-age=600 and no way to change it, so a page
 # from this deploy could load the previous deploy's CSS or JS for ten minutes.
 # Stamp the commit onto each stylesheet and script link in the published HTML
-# (the source keeps plain links). Before 11-05 only the checks below carried ?v=.
+# (the source keeps plain links).
 find "$STAGE" -name '*.html' -exec perl -pi -e \
   's{((?:href|src)="(?:\.\./|/)?(?:css|js)/[^"?#]+\.(?:css|js))"}{$1?v='"$SHORT"'"}g' {} +
 grep -q "css/magnetite.css?v=$SHORT\"" "$STAGE/index.html" &&
@@ -160,8 +159,7 @@ grep -q "css/magnetite.css?v=$SHORT\"" "$STAGE/index.html" &&
   refuse "index.html links were not stamped with ?v=$SHORT."
 echo "==> stamped ?v=$SHORT on $(grep -roh "?v=$SHORT\"" "$STAGE" --include='*.html' | wc -l | tr -d ' ') CSS/JS links"
 # Discord, Slack and iMessage keep a link's card by its image URL for weeks, so
-# the share card's URL carries a hash of its bytes: a new card is a new URL
-# (11-06: Discord still showed August's card for magnetite.app).
+# the share card's URL carries a hash of its bytes: a new card is a new URL.
 OGV="$(shasum -a 256 "$STAGE/og.png" | cut -c1-12)"
 find "$STAGE" -name '*.html' -exec perl -pi -e \
   's{(content="https://magnetite\.app/og\.png)"}{$1?v='"$OGV"'"}g' {} +
@@ -207,13 +205,10 @@ else
     --field 'cname=magnetite.app' >/dev/null
 fi
 
-# The page, its styles and script, the installer, AND every file this publish
-# changed: a deploy that changed only install.sh used to "verify" instantly
-# against the old site, since index.html was all it read, and one that changed
-# only site.js and the CSS did the same (10-30); llms.txt, the guides and the
-# films were still checked by hand. Every URL carries the
-# commit as a query string so a CDN or browser cache holding the previous deploy
-# cannot answer for this one.
+# Check index.html, the installer, every CSS and JS file and every file this
+# publish changed: a page that did not change proves nothing about the deploy.
+# Every URL carries the commit as a query string so a CDN or browser cache
+# holding the previous deploy cannot answer for this one.
 # Each line is "<sha256> <path>", or "gone <path>" for a file this publish deleted.
 CHECKED="$(
   {

@@ -32,15 +32,8 @@ echo "==> installer mutations (each broken copy of install.sh must fail its case
 ./tools/installcheck.sh --mutations </dev/null
 
 # Build the module first, because the suites below cannot stand in for it.
-#
-# Each suite compiles an explicit file list, so a source file no suite happens to
-# list is never compiled by check.sh at all — and thirteen of them were not,
-# including every window, view and delegate the app draws itself with. That is
-# not theoretical: a94fea4 records mediacheck going green while missing a file
-# MediaManager had come to depend on, and NotchGestures.swift went its whole life
-# uncompiled here, so a change to the recogniser's call site could only be caught
-# by running swift build by hand. Building first means nothing reaches a suite
-# without having compiled.
+# Each suite compiles an explicit file list, so a source no suite lists (windows,
+# views, delegates) would never be compiled here without this build.
 echo "==> swift build"
 swift build </dev/null
 
