@@ -16,7 +16,6 @@ enum PaletteCheck {
         chromeTypeStaysLegibleToo()
         theClosedBandStaysInTheMenuBar()
         theContrastRulerIsLinearised()
-        theFallbackDescribesItself()
         unrasterisableArtStillReturnsNil()
         theCoverFieldKeepsTheSleevesLayout()
         print("palettecheck: all checks passed")
@@ -88,11 +87,16 @@ enum PaletteCheck {
     /// No wash colour may emit more light than the ceiling. The hard case is a
     /// dark sleeve with one neon element: the bucket pass drops the greys, so the
     /// accent wins and `spread`'s 1.18 brightness offset could exceed full brightness.
+    ///
+    /// The fallback's seeds are hand-picked, so it needs the same check.
     private static func washCannotOutshineTheCeiling() {
-        for art in [neonOnBlack, pureWhite, vividRed] {
+        let covers = [neonOnBlack, pureWhite, vividRed].map { art -> ArtworkPalette in
             guard let p = ArtworkPalette.extract(from: art) else {
                 fail("a rasterisable cover produced no palette")
             }
+            return p
+        }
+        for p in covers + [ArtworkPalette.fallback] {
             let peak = lum(brightest(p))
             require(peak <= ArtworkPalette.washLuminanceCeiling + 1e-4,
                     "wash peak emits \(peak) against a ceiling of "
@@ -126,9 +130,10 @@ enum PaletteCheck {
     /// is the worst case for the type.
     private static func typeStaysLegibleOnEveryCover() {
         let head = ArtworkPalette.scrimAlpha()
-        for (name, art) in [("neon-on-black", neonOnBlack), ("white", pureWhite),
-                            ("vivid red", vividRed), ("greyscale", greyscale)] {
-            guard let p = ArtworkPalette.extract(from: art) else { continue }
+        let covers = [("neon-on-black", neonOnBlack), ("white", pureWhite),
+                      ("vivid red", vividRed), ("greyscale", greyscale)]
+            .compactMap { name, art in ArtworkPalette.extract(from: art).map { (name, $0) } }
+        for (name, p) in covers + [("the no-artwork fallback", ArtworkPalette.fallback)] {
             let ratio = specTitle(brightest(p), scrim: head)
             require(ratio >= 7.0,
                     "white title over \(name) is only \(String(format: "%.2f", ratio)):1")
@@ -228,22 +233,6 @@ enum PaletteCheck {
     /// own `relativeLuminance(of:)`, the ruler `capped()` holds the ceiling with.
     private static func appTitle(over p: ArtworkPalette.Peak) -> Double {
         1.05 / (ArtworkPalette.relativeLuminance(of: field(p, scrim: ArtworkPalette.scrimAlpha())) + 0.05)
-    }
-
-    /// The no-artwork palette obeys the same rules as an extracted one: it sits
-    /// under the ceiling.
-    /// Hand-picked seeds do not pass through `capped()` on their own, so nothing
-    /// else keeps the no-artwork panel from being the brightest field in the app.
-    private static func theFallbackDescribesItself() {
-        let peak = brightest(ArtworkPalette.fallback)
-        require(lum(peak) <= ArtworkPalette.washLuminanceCeiling + 1e-4,
-                "the fallback's wash emits \(String(format: "%.3f", lum(peak))) against "
-                + "a ceiling of \(ArtworkPalette.washLuminanceCeiling) — the one palette that "
-                + "never goes through capped() is brighter than any cover is allowed to be")
-        let ratio = specTitle(peak, scrim: ArtworkPalette.scrimAlpha())
-        require(ratio >= 7.0,
-                "white type over the fallback wash is only "
-                + "\(String(format: "%.2f", ratio)):1")
     }
 
     private static func unrasterisableArtStillReturnsNil() {
