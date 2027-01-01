@@ -246,23 +246,6 @@ enum ChromeCheck {
                 + "\(ChromeRules.controlInset * 2)pt inside the cluster they stop reading "
                 + "as two groups")
 
-        let margin = ChromeRules.panelWidth - ChromeRules.margin
-        func discEdge(offset: CGFloat) -> CGFloat {
-            ChromeRules.modeClusterDiscEdge(panelWidth: ChromeRules.panelWidth,
-                                            margin: ChromeRules.margin,
-                                            inset: ChromeRules.controlInset,
-                                            offset: offset)
-        }
-        require(discEdge(offset: ChromeRules.controlInset) == margin,
-                "nudged out by its inset the cluster's last disc ends at "
-                + "\(discEdge(offset: ChromeRules.controlInset)), not on the \(margin)pt margin")
-        // Trailing alignment alone leaves the disc a padding ring short; without
-        // this the assertion above would be two spellings of one sum.
-        require(discEdge(offset: 0) == margin - ChromeRules.controlInset,
-                "with no nudge the disc ends at \(discEdge(offset: 0)) rather than "
-                + "\(ChromeRules.controlInset)pt short of the margin — the offset the view "
-                + "applies is not doing anything")
-
         let code = strippedSource("Sources/NotchApp/UI/NotchView.swift")
         guard !code.isEmpty, let section = section(code, from: "private var modeCluster")
         else {

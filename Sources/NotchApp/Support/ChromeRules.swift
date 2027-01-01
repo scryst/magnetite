@@ -121,15 +121,6 @@ enum ChromeRules {
         return clusterStart - transportEnd
     }
 
-    /// Where the cluster's trailing disc ends for a given outward nudge. The last slot is
-    /// 4 pt wider than its disc, so the view pushes out by that inset. Written as a
-    /// function of the offset: an equality between two spellings of one sum reduces
-    /// to `(A + i) - i == A` and cannot fail.
-    static func modeClusterDiscEdge(panelWidth: CGFloat, margin: CGFloat,
-                                    inset: CGFloat, offset: CGFloat) -> CGFloat {
-        (panelWidth - margin + offset) - inset
-    }
-
     /// The groups must not touch: the gap between them has to beat the gap inside one.
     static func modeClusterClears(panelWidth: CGFloat, margin: CGFloat, rowWidth: CGFloat,
                                   inset: CGFloat, clusterWidth: CGFloat) -> Bool {
