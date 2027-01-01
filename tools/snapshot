@@ -1,11 +1,7 @@
 #!/usr/bin/python3 -I
 """Render real SwiftUI views linked ONLY to inert fixtures, without opening windows.
 
-Usage: tools/snapshot OUTPUT [REVISION]
-Optional revision supplies the old UI sources for before/after comparison: NotchView
-and the files in `paths` come from REVISION; the harness (snapshot.swift, its doubles
-and ArtistCredit.swift) is always the working tree's. So REVISION must hold every file
-in `paths` (Lyrics.swift arrived in 40a3a8d), and both render checks must fail on it.
+Usage: tools/snapshot OUTPUT
 This is a rasterizer, not an alternative launcher for the app's check suites.
 """
 import base64
@@ -18,25 +14,12 @@ destination = Path(sys.argv[1]).resolve()
 build = repo / ".build/checks"
 build.mkdir(parents=True, exist_ok=True)
 merged = build / "SnapshotView.swift"
-def source(path):
-    if len(sys.argv) > 2:
-        revision = sys.argv[2]
-        if subprocess.run(["git", "cat-file", "-e", f"{revision}:{path}"], cwd=repo,
-                          stderr=subprocess.DEVNULL).returncode != 0:
-            sys.exit(f"{revision} has no {path}; REVISION must be a baseline holding every snapshot source")
-        return subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=repo, text=True)
-    return (repo / path).read_text()
-
-merged.write_text(source("Sources/NotchApp/UI/NotchView.swift")
+merged.write_text((repo / "Sources/NotchApp/UI/NotchView.swift").read_text()
                   + "\n" + (repo / "tools/snapshot.swift").read_text())
 paths = ["UI/FerrofluidView.swift", "UI/MarqueeText.swift", "Notch/NotchShape.swift",
          "Notch/SwipeRecogniser.swift", "Support/ChromeRules.swift", "Support/ViewState.swift",
          "Media/ArtworkPalette.swift", "Media/Lyrics.swift"]
-sources = []
-for path in paths:
-    copied = build / ("Snapshot" + Path(path).name)
-    copied.write_text(source("Sources/NotchApp/" + path))
-    sources.append(copied)
+sources = [repo / "Sources/NotchApp" / p for p in paths]
 # Pure credit formatting, without the network resolver and media bridge.
 sources += [repo / "Sources/NotchApp/Media/ArtistCredit.swift", repo / "tools/snapshot-doubles.swift"]
 subprocess.run(["swiftc", "-parse-as-library", "-module-cache-path", str(build / "ModuleCache"),
@@ -59,7 +42,6 @@ for line in result.stdout.splitlines():
         print(f"{name}: {passed}")
 if count != 10:
     sys.exit(f"expected ten snapshots, got {count}: {result.stderr}")
-expected = len(sys.argv) == 2
-if len(checks) != 2 or any(passed != expected for passed in checks):
-    sys.exit("render regression: expected current source to pass, baseline source to fail")
+if len(checks) != 2 or not all(checks):
+    sys.exit("render regression: the artwork print no longer fills its tile")
 print(f"Saved {count} fixture PNGs to {destination}")
