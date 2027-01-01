@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 // tilecheck: does a phone run out of GPU memory and drop the page's tiles mid-scroll?
 //
-// Android Chrome keeps only so much of a page drawn. Past that budget it skips tiles, and on the
-// site they showed as rectangles and diagonal strips of the light, the screen and the deck
-// blinking out while the journey scrolled: the "spazzing" seen three passes running
-// (10-30). The songs were the cost: four lights and four desktops, each desktop with two turning
-// copies wider than the screen, some 500-700 MB at 412 px wide. No DOM or style check sees a
-// dropped tile, so this one compares pixels.
+// Android Chrome keeps only so much of a page drawn. Past that budget it skips tiles, which show
+// as rectangles and strips blinking out mid-scroll. No DOM or style check sees a dropped tile, so
+// this one compares pixels.
 //
 //   node tools/tilecheck.mjs [--site=DIR | --url=URL] [--mb=24] [--out=DIR]
 //
@@ -14,8 +11,8 @@
 // once with --force-gpu-mem-available-mb=MB and once without, with time, the film and the
 // page's own animations frozen at the same instant. Both are stepped down the first 40% of the
 // journey. Any 16 px block that differs between the two at the same scroll point is a tile the
-// capped Chrome did not draw. Exit 1 on any. The old layered songs dropped 3,523 blocks at 24 MB
-// (and none at 64); the canvas songs drop none.
+// capped Chrome did not draw. Exit 1 on any. The 24 MB default is low enough to expose
+// over-heavy layers that 64 MB hides.
 import { createServer } from 'node:http';
 import { existsSync, statSync, createReadStream, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
