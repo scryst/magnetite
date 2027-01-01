@@ -120,7 +120,7 @@ struct NotchRootView: View {
                     }
                 }
                 // On the edge from the first frame of a morph: it is the edge, so it travels
-                // with it. Held back until the pour settled, it arrived late.
+                // with it.
                 .opacity(trackDrawn ? 1 : 0)
             }
             // The tip is not gated on expansion (that would fade the dot in on every open);
@@ -192,7 +192,7 @@ struct NotchRootView: View {
                    < $1.saturationComponent * $1.brightnessComponent }
         // A greyscale sleeve's palette tints its greys up to 0.16 in whatever hue the
         // noise leans, so below 0.2 the sleeve has no colour to lend and the floor
-        // below would invent one (a black-and-white cover drew a green line).
+        // below would invent one.
         guard let vivid, vivid.saturationComponent > 0.2 else { return .white }
         return Color(hue: vivid.hueComponent,
                      saturation: min(0.7, max(0.45, vivid.saturationComponent)),
@@ -307,8 +307,7 @@ struct NotchRootView: View {
         func c(_ i: Int) -> Color { p[i % p.count] }
         // A black-and-white sleeve's palette is light, not hue, ordered brightest first.
         // Only the centre point, the one that wanders furthest, carries the highlight, so
-        // it reads as a pool of light moving over dark metal; spread over the corners as
-        // well, it lit the whole card evenly and nothing seemed to move.
+        // it reads as a pool of light moving over dark metal.
         if media.palette.monochrome {
             return [c(3), c(1), c(3),
                     c(1), c(0), c(2),
@@ -532,8 +531,8 @@ struct NotchRootView: View {
     }
 
     /// The played line: one stroke fading in smoothly from where the track began to full
-    /// strength at the playhead. One gradient, not segments, which stepped visibly. No
-    /// glow: a halo round the head read as an effect laid on top.
+    /// strength at the playhead. One gradient, not segments, which step visibly. No
+    /// glow: a halo round the head reads as an effect laid on top.
     private var progressEdge: some View {
         let e = max(0.0001, edgeTrim)
         let headX = traceEdge.path(in: CGRect(origin: .zero, size: size))
@@ -1021,14 +1020,13 @@ private struct LyricsColumn: View, Equatable {
                     .tracking(-0.3)
                     .foregroundStyle(.white)
                     // Every line is laid out the same whatever its turn: two rows, shrinking
-                    // a little before it would truncate. A layout that changed with the turn
-                    // reflowed inside the roll, and the words slid from one row to the next.
+                    // a little before it would truncate, so no line reflows inside the roll.
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    // Only the sung line shows its second row. A line to come shows its
-                    // first: a second row only reached the stage's bottom fade, so it showed
+                    // Only the sung line shows its second row; a line to come shows its first,
+                    // since a second row there reaches only the stage's bottom fade and reads
                     // as a line cut in half. It is uncovered as the line rolls up.
                     .mask(alignment: .top) {
                         Rectangle().frame(height: d == 0 ? Self.estimate * 3 : Self.estimate + 1)
@@ -1059,12 +1057,8 @@ private struct LyricsColumn: View, Equatable {
     }
 }
 
-// MARK: - Pour
+// MARK: - Cover
 
-/// The ink leaving the cutout ahead of the shell. Drawn through the same blur and
-/// threshold as the pool and joined to the cutout, so it reads as the pool's own neck
-/// with a weight at its tip, never as a drop: the neck is wider than the blur can
-/// sever, and it shrinks back with the tip rather than letting go of it.
 enum CoverSlot: Hashable { case open, mini }
 
 /// The one sleeve, sized by whichever `CoverSlot` it follows. Its corner and shadow are
@@ -1411,9 +1405,9 @@ private struct TransportButton: View {
                 .foregroundStyle(tint)
                 .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
                 .frame(width: diameter, height: diameter)
-                // Bare glyphs on the cover: a ring round every control was the loudest thing
-                // on the card and said nothing. A disc appears under the pointer, and the mode
-                // toggles keep theirs because it carries their state.
+                // Bare glyphs on the cover: a ring round every control would be the loudest
+                // thing on the card. A disc appears under the pointer, and the mode toggles
+                // keep theirs because it carries their state.
                 .background {
                     Circle().fill(.white.opacity(max(fill, hovering ? (prominent ? 0.16 : 0.11) : 0)))
                 }
@@ -1539,7 +1533,7 @@ private struct SwipeLeanFrame<Content: View>: View {
 
 /// The moving colour field, as its own view. A leaf on purpose: `flowPhase` and
 /// `brightness` change every frame, and reading them in `NotchRootView`'s body
-/// re-evaluated the whole panel; the cost was view-graph work, not pixels.
+/// would re-evaluate the whole panel; the cost is view-graph work, not pixels.
 private struct MeshField: View {
     var fluid: FerrofluidSim
     var colors: [Color]
@@ -1591,8 +1585,8 @@ private struct MeshField: View {
 /// The sleeve as the card's light. Its colours, where they sit on the cover (a grid of
 /// cell means, `ArtworkPalette.layout`), are drawn as a mesh whose seams flow on the
 /// music's own clock, so the card carries the record's light and moves the way the ink
-/// does. The cover itself is never drawn here: turning blurred copies of it showed as
-/// pictures going round in circles however hard they were blurred. The swell spreads
+/// does. The cover itself is never drawn here: turning blurred copies of it read as
+/// pictures going round in circles however hard they are blurred. The swell spreads
 /// the field and a hit brightens it in the frame it lands, within the flash ceiling.
 /// Still when nothing plays and under Reduce Motion, like the mesh.
 private struct CoverField: View {
