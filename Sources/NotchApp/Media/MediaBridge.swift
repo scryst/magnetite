@@ -382,11 +382,13 @@ final class MediaBridge: @unchecked Sendable {
     /// answers a `spotify:track:` URI and Music an integer database id, and a
     /// typed `String` read of Music's integer crashes. Music's text key is
     /// `persistentID`, which also survives a library rebuild. Spotify's stays
-    /// `id` because `openInPlayer` builds its URL from it.
-    private static func trackKey(of track: MediaTrack, source: MusicSource) -> String? {
+    /// `id` because `openInPlayer` builds its URL from it. A track with no key of
+    /// its own is known by its title, artist and album.
+    private static func trackKey(of track: MediaTrack, source: MusicSource,
+                                 title: String, artist: String, album: String) -> String {
         let key = source == .spotify ? "id" : "persistentID"
         guard let value = (track as? NSObject)?.value(forKey: key) as? String,
-              !value.isEmpty else { return nil }
+              !value.isEmpty else { return "\(title)\u{1}\(artist)\u{1}\(album)" }
         return value
     }
 
@@ -525,8 +527,8 @@ final class MediaBridge: @unchecked Sendable {
         s.duration = duration(of: track, source: source)
         s.position = app.playerPosition ?? 0
         s.artworkURL = track.artworkUrl
-        s.identity = Self.trackKey(of: track, source: source)
-            ?? "\(title)\u{1}\(artist)\u{1}\(s.album)"
+        s.identity = Self.trackKey(of: track, source: source,
+                                   title: title, artist: artist, album: s.album)
         // Spotify's modes are not read here at all: its writes are silently
         // dropped by the local player, so shuffle and repeat go over the Web API
         // and `MediaManager.apply` takes Spotify's answer from there. Each mode
@@ -684,11 +686,8 @@ final class MediaBridge: @unchecked Sendable {
         guard source == .music else { return }
         command(source) { app in
             guard let track = app.currentTrack else { return }
-            let name = track.name ?? ""
-            let artist = track.artist ?? ""
-            let album = track.album ?? ""
-            let live = Self.trackKey(of: track, source: source)
-                ?? "\(name)\u{1}\(artist)\u{1}\(album)"
+            let live = Self.trackKey(of: track, source: source, title: track.name ?? "",
+                                     artist: track.artist ?? "", album: track.album ?? "")
             guard live == identity, let obj = track as? NSObject else { return }
             obj.setValue(liked, forKey: "favorited")
         }
