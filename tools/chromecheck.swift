@@ -208,6 +208,13 @@ enum ChromeCheck {
     /// cluster is trailing-aligned, so its width decides where its left glyph
     /// lands; both slots are reserved whenever either mode is answered.
     static func aModeDoesNotMoveWhenItsNeighbourArrives() {
+        // Unreserved, answering only shuffle would make the cluster one slot
+        // narrower and shift its first glyph a whole slot right.
+        let unreserved = ChromeRules.modeClusterWidth(shuffle: true, repeat: false)
+        let both = ChromeRules.modeClusterWidth(shuffle: true, repeat: true)
+        require(both - unreserved == ChromeRules.slot(ChromeRules.modeDiameter),
+                "reserving one slot instead of two costs \(both - unreserved)pt, not one slot")
+
         let answers: [Bool?] = [nil, false, true]
         for shuffling in answers {
             for repeating in answers where shuffling != nil || repeating != nil {
