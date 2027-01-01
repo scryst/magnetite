@@ -384,15 +384,10 @@ final class NotchCoordinator {
     private func openOnClickIfHoverOff() {
         guard !settings.expandNotchOnHover else { return }
         let mouse = NSEvent.mouseLocation
-        var opened = false
         for (_, host) in hosts where !host.controller.isExpanded
             && isOverNotch(mouse, controller: host.controller, forGesture: true) {
             host.controller.expand(byHover: false, pinned: true)
-            opened = true
         }
-        guard opened else { return }
-        syncInteractivity()
-        syncExpandedPolling()
     }
 
     private func dismissPinnedIfOutside() {
@@ -469,19 +464,6 @@ final class NotchCoordinator {
             } else if !inside, controller.isMouseInside {
                 controller.mouseExited()
                 syncMiniPlayerAndCapture()
-            }
-
-            // Interaction is only enabled while expanded and visible, so a collapsed or
-            // hidden notch never intercepts anything. Hiding faded the panel without ordering
-            // it out, so an invisible expanded window could swallow clicks over fullscreen
-            // video title bars.
-            host.panel.setInteractive(controller.isExpanded && controller.isVisible)
-
-            // Refcount the seeker timer against what is on screen.
-            if controller.isExpanded {
-                media.beginPolling(.notchExpanded(controller.displayUUID))
-            } else {
-                media.endPolling(.notchExpanded(controller.displayUUID))
             }
         }
     }
@@ -604,18 +586,14 @@ final class NotchCoordinator {
         // a panel open elsewhere with no hover-exit or auto-retract to close it.
         let open = anyExpanded
         broadcast { open ? $0.collapse() : $0.expand(byHover: false, pinned: true) }
-        syncInteractivity()
-        syncExpandedPolling()
     }
 
     func setExpandedAll(_ expanded: Bool) {
         broadcast { expanded ? $0.expand(byHover: false) : $0.collapse() }
-        syncInteractivity()
-        syncExpandedPolling()
     }
 
     /// Matches the poller's refcount to which panels are open, keyed by display so it
-    /// stays correct with one screen open and another not. Both toggle paths call it.
+    /// stays correct with one screen open and another not. Every expansion change calls it.
     private func syncExpandedPolling() {
         for host in hosts.values {
             let token = MediaManager.PollingSource.notchExpanded(host.controller.displayUUID)

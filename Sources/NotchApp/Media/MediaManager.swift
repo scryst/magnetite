@@ -219,7 +219,7 @@ final class MediaManager {
     func beginPolling(_ src: PollingSource) {
         let wasEmpty = pollingSources.isEmpty
         // Only a new token restarts the burst; re-inserting one on every
-        // mouse-moved event would restart the refresh task continuously.
+        // expansion change would restart the refresh task for nothing.
         guard pollingSources.insert(src).inserted else { return }
         if wasEmpty { startTimer() }
         // A library ask that failed (no network, expired token) still marked the
@@ -240,7 +240,7 @@ final class MediaManager {
 
     func endPolling(_ src: PollingSource) {
         // The coordinator calls this for every collapsed host on every
-        // system-wide mouse move, so check presence first: stopTimer() would
+        // expansion change, so check presence first: stopTimer() would
         // cancel the notification burst, the only detection path while the
         // notch is idle.
         guard pollingSources.remove(src) != nil else { return }
