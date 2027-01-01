@@ -517,18 +517,9 @@ final class MediaManager {
         let blockRepeat = snap.source == .spotify && !(webModes?.canRepeat ?? true)
         if shuffleBlocked != blockShuffle { shuffleBlocked = blockShuffle }
         if repeatBlocked != blockRepeat { repeatBlocked = blockRepeat }
-        if let p = pendingModes, Date().timeIntervalSince(p.at) < Self.commandGrace {
-            if p.shuffling == nil, shuffling != snapModes.shuffling {
-                shuffling = snapModes.shuffling
-            }
-            if p.repeating == nil, repeating != snapModes.repeating {
-                repeating = snapModes.repeating
-            }
-        } else {
-            pendingModes = nil
-            if shuffling != snapModes.shuffling { shuffling = snapModes.shuffling }
-            if repeating != snapModes.repeating { repeating = snapModes.repeating }
-        }
+        if let p = pendingModes, Date().timeIntervalSince(p.at) >= Self.commandGrace { pendingModes = nil }
+        if pendingModes?.shuffling == nil, shuffling != snapModes.shuffling { shuffling = snapModes.shuffling }
+        if pendingModes?.repeating == nil, repeating != snapModes.repeating { repeating = snapModes.repeating }
 
         if let pending = pendingPosition,
            Date().timeIntervalSince(pending.at) < Self.commandGrace,
