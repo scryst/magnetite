@@ -227,6 +227,13 @@ enum PaletteCheck {
                 "linearising changed the neutral's ratio from \(String(format: "%.2f", naive)) "
                 + "to \(String(format: "%.2f", real)) — that is not what the gamma curve owes, "
                 + "so relativeLuminance is probably scoring encoded values again")
+        // A grey cannot show the channel weights or their order: they sum to 1. The
+        // constant is the WCAG value under the 0.30 head scrim, computed outside this
+        // repo; recompute it if that scrim is retuned.
+        let ratio = appTitle(over: .init(r: 1, g: 0, b: 1))
+        require(abs(ratio - 5.9126) < 0.02,
+                "white over a magenta field measures \(String(format: "%.4f", ratio)):1, "
+                + "expected 5.9126:1 — relativeLuminance(of:) or the head scrim has drifted")
     }
 
     /// White type over a colour under the head scrim, measured with the app's
