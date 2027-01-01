@@ -62,9 +62,6 @@ enum ControllerCheck {
 
         notch.expand(byHover: false, pinned: true)
         require(!notch.isExpanded, "a hidden notch was expanded by a direct call")
-
-        notch.toggle()
-        require(!notch.isExpanded, "a hidden notch was expanded by the menu toggle")
     }
 
     /// Whatever is on screen goes away with the notch, including a pinned panel,
@@ -72,7 +69,7 @@ enum ControllerCheck {
     @MainActor
     static func hidingClosesWhatIsOpen() {
         let notch = controller()
-        notch.toggle()
+        notch.expand(byHover: false, pinned: true)
         require(notch.isExpanded, "the menu toggle did not open the panel")
 
         notch.setVisible(false)
@@ -103,12 +100,12 @@ enum ControllerCheck {
     @MainActor
     static func theMenuToggleStaysOpenUntilItIsToggledBack() {
         let notch = controller()
-        notch.toggle()
+        notch.expand(byHover: false, pinned: true)
         require(notch.isExpanded && notch.isPinned,
                 "the menu toggle opened the panel without pinning it, so the "
                 + "pointer being elsewhere closes it again")
 
-        notch.toggle()
+        notch.collapse()
         require(!notch.isExpanded, "a second toggle did not close the panel")
         require(!notch.isPinned,
                 "the pin outlived the panel, so the next hover-opened panel "
@@ -121,7 +118,7 @@ enum ControllerCheck {
     @MainActor
     static func aHudDoesNotLandBehindTheOpenPanel() {
         let notch = controller()
-        notch.toggle()
+        notch.expand(byHover: false, pinned: true)
         require(notch.isExpanded, "the panel did not open")
 
         notch.present(.didChangeVolume, progress: 0.7, isMuted: true)

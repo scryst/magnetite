@@ -179,18 +179,6 @@ final class NotchController {
         }
     }
 
-    /// The per-display arm of a toggle; pins on the way open. The menu command and
-    /// `magnetite://toggle` go through `NotchCoordinator.toggleAll()` instead, which
-    /// decides open or closed once from the aggregate; calling this per controller from
-    /// a command path inverts the state across displays.
-    func toggle() {
-        if isExpanded {
-            collapse()
-        } else {
-            expand(byHover: false, pinned: true)
-        }
-    }
-
     // MARK: Expansion
 
     func expand(byHover: Bool = false, pinned: Bool = false) {
