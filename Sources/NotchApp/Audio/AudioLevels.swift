@@ -8,11 +8,6 @@ import Observation
 @MainActor
 @Observable
 final class AudioLevels {
-    /// Read once rather than 60 times a second on the main actor.
-    nonisolated static let debugLogging =
-        ProcessInfo.processInfo.environment["NOTCH_AUDIO_DEBUG"] != nil
-
-
     static let bandCount = AudioTap.bandCount
 
     /// Below this in every band there is no sound (about -69 dBFS).
@@ -110,11 +105,6 @@ final class AudioLevels {
                 return
             }
             bands = liveScratch
-            if Self.debugLogging {
-                FileHandle.standardError.write(
-                    ("[levels] " + liveScratch.map { String(format: "%.2f", $0) }.joined(separator: " ") + "\n")
-                        .data(using: .utf8)!)
-            }
             // Observation fires on assignment, so only write these on a transition.
             if !isLive { isLive = true }
             if permissionNote != nil { permissionNote = nil }
