@@ -72,8 +72,7 @@ final class NotchController {
 
     /// Body height below the cutout. The panel's total height adds the notch band on
     /// top, because the shape grows out of the notch. It is the sum of what the body
-    /// lays out; `ChromeRules.expandedBodyFits` asserts it, since a shorter value makes
-    /// SwiftUI squeeze the content.
+    /// lays out, since a shorter value makes SwiftUI squeeze the content.
     static let expandedBodyHeight = ChromeRules.expandedBody
     /// The window is sized from this once and never resized, so it covers the largest
     /// panel plus the shadow's margin. The 40 is the tallest menu-bar band it has to

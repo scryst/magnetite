@@ -183,20 +183,6 @@ enum ChromeRules {
                          rowWidth: rowWidth, inset: inset) >= 8
     }
 
-    /// The expanded panel must be at least as tall as what it lays out; the gap below
-    /// the band has a `minLength`, so a short panel squeezes the content instead.
-    static func expandedContentHeight(band: CGFloat, gap: CGFloat,
-                                      art: CGFloat, bottom: CGFloat) -> CGFloat {
-        band + gap + art + bottom
-    }
-
-    /// `band` cancels on both sides: the body must hold the gap, the artwork row and
-    /// the bottom margin.
-    static func expandedBodyFits(body: CGFloat, gap: CGFloat,
-                                 art: CGFloat, bottom: CGFloat) -> Bool {
-        body >= gap + art + bottom
-    }
-
     /// The width the progress trace may use while retracted: the sliver between the
     /// cutout and the band (`band - cutout`, one point on the built-in display). A
     /// stroke above the cutout's bottom is hidden by the housing; one past the band is

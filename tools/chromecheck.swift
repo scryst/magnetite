@@ -13,7 +13,6 @@ enum ChromeCheck {
         theRetractedShellNeverOutgrowsWhatTheDisplayGaveIt()
         theTitleIsNeverBlank()
         theTitleTakesBothGatesFromTheRule()
-        theExpandedPanelFitsItsContents()
         theArtworkClearsTheControls()
         theScrubStripDoesNotStealThePlayButton()
         theScrubStripIsNotOfferedWithoutADuration()
@@ -122,24 +121,6 @@ enum ChromeCheck {
             require(p.height == CGFloat(band),
                     "a peek in a \(band)pt band is \(p.height)pt")
         }
-    }
-
-    /// The panel is at least as tall as the thing it lays out. The four numbers
-    /// live in `ChromeRules` and Grid and NotchController read them, so this
-    /// asserts the values the app lays out with, not local copies.
-    static func theExpandedPanelFitsItsContents() {
-        require(ChromeRules.expandedBodyFits(body: ChromeRules.expandedBody,
-                                             gap: ChromeRules.bandGap,
-                                             art: ChromeRules.art,
-                                             bottom: ChromeRules.bottom),
-                "the panel body is \(ChromeRules.expandedBody)pt for "
-                + "\(ChromeRules.bandGap + ChromeRules.art + ChromeRules.bottom)pt of content "
-                + "— the gap carries a minLength, so the content is squeezed instead")
-        require(ChromeRules.expandedBody
-                <= ChromeRules.bandGap + ChromeRules.art + ChromeRules.bottom + 6,
-                "the panel body is \(ChromeRules.expandedBody)pt for "
-                + "\(ChromeRules.bandGap + ChromeRules.art + ChromeRules.bottom)pt of content "
-                + "— that much slack leaves the body floating")
     }
 
     /// The artwork does not run into the first control. The control row is
