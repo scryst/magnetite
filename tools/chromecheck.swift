@@ -551,7 +551,7 @@ enum ChromeCheck {
         guard let timeline = player.range(of: "TimelineView") else {
             require(false, "the band clocks are not inside a TimelineView, so they "
                     + "re-render only when the poll re-inits the player — the "
-                    + "~1.09s stepping this file has now fixed three times")
+                    + "~1.09s stepping")
             return
         }
         require(timeline.lowerBound < call.lowerBound,
