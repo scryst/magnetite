@@ -905,22 +905,6 @@ enum ChromeCheck {
                 + "the rule holds is never consulted")
     }
 
-    /// A source file with its comments removed. The text-scan lints need this:
-    /// against the raw file, a doc comment naming a call satisfies a lint that
-    /// asserts the view makes it.
-    static func strippedSource(_ path: String) -> String {
-        guard let body = try? String(contentsOfFile: path, encoding: .utf8) else {
-            require(false, "cannot read \(path) — run check.sh from the repo root")
-            return ""
-        }
-        return body.split(separator: "\n", omittingEmptySubsequences: false)
-            .map { line -> Substring in
-                guard let slashes = line.range(of: "//") else { return line }
-                return line[line.startIndex..<slashes.lowerBound]
-            }
-            .joined(separator: "\n")
-    }
-
     /// One member's text, from its declaration to the next declaration beside it.
     /// Bounding the slice matters: asking whether shuffle is inside the centred
     /// group against the whole file is answered by the cluster below it.

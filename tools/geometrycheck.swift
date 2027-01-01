@@ -401,19 +401,6 @@ enum GeometryCheck {
         return bottom.min() ?? .nan
     }
 
-    /// The file with line comments removed, so a lint can be neither tripped nor
-    /// satisfied by prose.
-    static func strippedSource(_ path: String) -> String {
-        guard let s = try? String(contentsOfFile: path, encoding: .utf8) else {
-            require(false, "cannot read \(path)")
-            return ""
-        }
-        return s.split(separator: "\n", omittingEmptySubsequences: false).map { line in
-            if let r = line.range(of: "//") { return String(line[line.startIndex..<r.lowerBound]) }
-            return String(line)
-        }.joined(separator: "\n")
-    }
-
     /// Points along a shape's real path, by arc length.
     static func walk(_ edge: NotchBottomEdge, steps: Int) -> [CGPoint] {
         let path = edge.path(in: CGRect(x: 0, y: 0, width: edge.width, height: edge.height))

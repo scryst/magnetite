@@ -50,7 +50,7 @@ swiftc -O -parse-as-library tools/fluidcheck.swift \
   Sources/NotchApp/Audio/AudioTap.swift \
   Sources/NotchApp/Support/Diagnostics.swift \
   -o .build/checks/fluidcheck </dev/null
-swiftc -O -parse-as-library tools/geometrycheck.swift \
+swiftc -O -parse-as-library tools/geometrycheck.swift tools/stripped-source.swift \
   Sources/NotchApp/UI/FerrofluidView.swift \
   Sources/NotchApp/Notch/NotchShape.swift \
   Sources/NotchApp/Audio/FerrofluidSim.swift \
@@ -86,7 +86,7 @@ swiftc -O -parse-as-library tools/librarycheck.swift tools/librarycheck-doubles.
   Sources/NotchApp/Notch/NotchShape.swift \
   Sources/NotchApp/Support/Diagnostics.swift \
   -o .build/checks/librarycheck </dev/null
-swiftc -O -parse-as-library tools/chromecheck.swift \
+swiftc -O -parse-as-library tools/chromecheck.swift tools/stripped-source.swift \
   Sources/NotchApp/Support/ChromeRules.swift \
   -o .build/checks/chromecheck </dev/null
 swiftc -O -parse-as-library tools/controllercheck.swift \
